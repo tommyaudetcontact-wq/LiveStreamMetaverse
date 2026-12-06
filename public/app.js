@@ -673,12 +673,14 @@ function undoTicTacToe(){
  tttMessage=b.gift.name+' · O annulé, don à replacer.';tttCache='';tttRefreshConflicts();syncTicTacToe();$('tttDonor').value=b.gift.creditId;return true;
 }
 
-const NOVA_URL='https://tommyaudetcontact-wq.github.io/NovaLiveStream/';let novaRoom=null,novaReady=false;
+const NOVA_URL='https://tommyaudetcontact-wq.github.io/NovaLiveStream/';let novaRoom=null,novaReady=false,novaCreateRequested=false;
 function ensureNovaFrame(){const frame=$('novaFrame');if(!frame.getAttribute('src')){const url=new URL(NOVA_URL);url.searchParams.set('embed','1');url.searchParams.set('parentOrigin',location.origin);frame.src=url.href}else if(novaReady)frame.contentWindow.postMessage({type:'nova:status'},new URL(NOVA_URL).origin)}
 window.addEventListener('message',e=>{const frame=$('novaFrame');if(e.source!==frame.contentWindow||e.origin!==new URL(NOVA_URL).origin)return;
- if(e.data?.type==='nova:ready'){novaReady=true;frame.contentWindow.postMessage({type:'nova:status'},e.origin)}
+ if(e.data?.type==='nova:ready'){novaReady=true;frame.contentWindow.postMessage({type:novaCreateRequested?'nova:create':'nova:status'},e.origin);novaCreateRequested=false;}
  if(e.data?.type==='nova:state'&&/^\d{6}$/.test(String(e.data.code))){novaRoom=String(e.data.code);const url=new URL(NOVA_URL);url.searchParams.set('room',novaRoom);$('novaJoin').href=url.href;$('novaStatus').textContent='Salon '+novaRoom+' · '+Math.min(32,Math.max(0,Number(e.data.players)||0))+'/32 joueurs';}
 });
-$('novaCreate').onclick=()=>{ensureNovaFrame();if(novaReady)$('novaFrame').contentWindow.postMessage({type:'nova:create'},new URL(NOVA_URL).origin);else $('novaStatus').textContent='Nova charge : crée le salon directement dans son écran.'};
+$('novaCreate').onclick=()=>{ensureNovaFrame();if(novaReady)$('novaFrame').contentWindow.postMessage({type:'nova:create'},new URL(NOVA_URL).origin);else{novaCreateRequested=true;$('novaStatus').textContent='Nova charge, puis le salon sera créé.'}};
 $('novaCopy').onclick=async()=>{if(!novaRoom){$('novaStatus').textContent='Crée le salon Nova avant de copier son invitation.';return}try{await navigator.clipboard.writeText($('novaJoin').href);$('novaStatus').textContent='Invitation du salon '+novaRoom+' copiée.'}catch{$('novaStatus').textContent=$('novaJoin').href}};
 $('mode').addEventListener('change',()=>{if(mode==='nova'){document.querySelector('.guide h2').innerHTML='Toi et tes viewers.<br>Une partie de Nova.';document.querySelector('.note').textContent='Crée le salon, scanne le QR avec ton téléphone et joue avec tes viewers. Les mains restent sur les téléphones. Les dons restent en réserve.';document.querySelector('.mouse').textContent='Garde la page hôte ouverte. Utilise la régie à droite pour les connexions et les dons.'}});
+
+const requestedGame=typeof location!=='undefined'?new URLSearchParams(location.search).get('game'):null;if(requestedGame&&[...$('mode').options].some(o=>o.value===requestedGame)){$('mode').value=requestedGame;$('mode').dispatchEvent(new Event('change'))}
