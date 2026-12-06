@@ -69,3 +69,6 @@ button{background:#fff9eb;color:#285b50;border-color:#acc9b7;box-shadow:0 3px 0 
 #tttQueue{font:inherit;font-size:13px;white-space:pre-wrap;max-height:150px;overflow:auto}.ttt-alert{padding:10px;margin:8px 0;background:#ffe3a1;color:#532b10;border:2px solid #a35c24;border-radius:10px}.ttt-alert span{font-weight:700}.ttt-alert button{font-size:13px}
 
 #novaFrame{width:100%;height:100%;border:0;position:absolute;inset:0;background:#101329}#novaFrame[hidden],#novaControls[hidden]{display:none}.stage.nova-mode{aspect-ratio:16/9;width:min(100%,1280px);max-height:none}.nova-mode #game,.nova-mode .hud,.nova-mode .welcome,.nova-mode #toast,.nova-mode .stage-footer{display:none!important}#novaControls button,#novaJoin{display:block;width:100%;margin-top:10px}#novaJoin{overflow-wrap:anywhere}
+
+/* Nova follows the portrait broadcast layout used by Tetris and Tic-tac-toe. */
+.stage.nova-mode{aspect-ratio:9/16;width:min(100%,540px);max-height:none}.nova-mode #game{display:block!important}.stage.nova-mode #novaFrame{left:5.555556%;top:23.958333%;width:560px;height:1280px;transform-origin:top left;transform:scale(.5);border:0;z-index:2}.nova-mode .hud,.nova-mode .welcome,.nova-mode #toast{display:none!important}

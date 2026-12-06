@@ -57,7 +57,7 @@ function persistGiftReserve(){if(previewMode)return;try{localStorage.setItem('ho
 function restoreReserve(){while(mode!=='camera'&&mode!=='nova'&&giftReserve.length&&!(mode==='pool'&&pool.full)&&gifts.filter(b=>b.gift.state!=='flying').length<(mode==='pool'?200:30)){const next=giftReserve[0];if(!gift(next.type,next.name,next.live,next.creditId,next.profile))break;giftReserve.shift()}persistGiftReserve()}
 function switchMode(next){handGuard.reset();
  const waiting=gifts.filter(b=>b.gift.state!=='flying').map(b=>({type:b.gift.type,name:b.gift.name,live:b.gift.live,creditId:b.gift.creditId,profile:b.gift.profile}));
- giftReserve=[...waiting,...giftReserve];persistGiftReserve();cameraViews[cameraViewKey(mode)]=cameraPlacement;cameraPlacement=cameraViews[cameraViewKey(next)];mode=next;W=next==='ninja'||next==='nova'?960:540;H=next==='ninja'||next==='nova'?540:960;canvas.width=W;canvas.height=H;$('controlRoot').classList?.toggle('ninja-view',next==='ninja'||next==='nova');$('stage').classList?.toggle('ninja-mode',next==='ninja');$('cameraZoom').value=Math.round(cameraPlacement.zoom*100);$('cameraZoomValue').textContent=Math.round(cameraPlacement.zoom*100)+' %';clear();restoreReserve();
+ giftReserve=[...waiting,...giftReserve];persistGiftReserve();cameraViews[cameraViewKey(mode)]=cameraPlacement;cameraPlacement=cameraViews[cameraViewKey(next)];mode=next;W=next==='ninja'?960:540;H=next==='ninja'?540:960;canvas.width=W;canvas.height=H;$('controlRoot').classList?.toggle('ninja-view',next==='ninja');$('stage').classList?.toggle('ninja-mode',next==='ninja');$('cameraZoom').value=Math.round(cameraPlacement.zoom*100);$('cameraZoomValue').textContent=Math.round(cameraPlacement.zoom*100)+' %';clear();restoreReserve();
  const stage=$('stage');stage.classList?.remove('christmas-switch');void stage.offsetWidth;stage.classList?.add('christmas-switch');
 }
 function gift(type='rose',name=$('name').value,live=null,creditId=null,profile=null){
@@ -218,12 +218,12 @@ function animateHeld(now){
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function playerSize(){return clamp((+$('playerSize').value||45)/100,.25,1)}
 const cameraViews={games:{x:null,y:null,zoom:1},tetris:{x:null,y:null,zoom:1},ninja:{x:null,y:null,zoom:1}};let cameraPlacement=cameraViews.games;let cameraDrag=null;
-function cameraViewKey(mode){return mode==='ninja'?'ninja':(mode==='tetris'||mode==='tictactoe')?'tetris':'games'}
+function cameraViewKey(mode){return mode==='ninja'?'ninja':(mode==='tetris'||mode==='tictactoe'||mode==='nova')?'tetris':'games'}
 function cameraEditing(){return cameraDrag!==null}
 function cameraHit(p){if(!stream||video.readyState<2)return false;const t=videoTransform();if(p.x<t.left||p.x>t.left+t.bw||p.y<t.top||p.y>t.top+t.bh)return false;if(mode==='camera'||mode==='ninja'||!$('cutout').checked||!mask)return true;const u=(t.mirror-p.x-t.ox)/((video.videoWidth||1280)*t.scale),v=(p.y-t.oy)/((video.videoHeight||720)*t.scale);if(u<0||u>1||v<0||v>1)return false;return mask[Math.min(maskH-1,Math.max(0,Math.floor(v*maskH)))*maskW+Math.min(maskW-1,Math.max(0,Math.floor(u*maskW)))]>.4}
 function baseVideoTransform(){if(mode==='camera'||mode==='ninja'){const vw=video.videoWidth||1280,vh=video.videoHeight||720,scale=Math.min(W/vw,H/vh),bw=vw*scale,bh=vh*scale,left=(W-bw)/2,top=(H-bh)/2;return{scale,ox:left,oy:top,left,top,bw,bh,mirror:2*left+bw}}const size=playerSize(),vw=video.videoWidth||1280,vh=video.videoHeight||720,bw=W*size,bh=Math.min(H*size,bw*vh/vw),left=24*(1-size),top=floor-bh,mirror=2*left+bw;const scale=Math.min(bw/vw,bh/vh);return {scale,ox:left+(bw-vw*scale)/2,oy:top+(bh-vh*scale)/2,left,top,bw,bh,mirror}}
 function videoTransform(){
- if(mode==='tetris'||mode==='tictactoe'){
+ if(mode==='tetris'||mode==='tictactoe'||mode==='nova'){
   const box=tetrisCamera,vw=video.videoWidth||1280,vh=video.videoHeight||720,scale=Math.max(box.width/vw,box.height/vh)*cameraPlacement.zoom;
   const cx=cameraPlacement.x??box.x+box.width/2,cy=cameraPlacement.y??box.y+box.height/2,mirror=box.x*2+box.width;
   return{scale,left:box.x,top:box.y,bw:box.width,bh:box.height,mirror,ox:mirror-cx-vw*scale/2,oy:cy-vh*scale/2,centerX:cx,centerY:cy};
@@ -303,7 +303,7 @@ function applyHands(result,now,faces=[]){
  $('status').textContent=(hands.length?`${hands.length} main(s) détectée(s) · ${isSlingMode()?(hands.some(h=>h.pinched)?'pincement détecté':'pince pouce-index pour saisir'):(hands.some(h=>h.closed)?'main fermée':'main ouverte')}`:'Webcam active · aucune main visible')+` · délai de suivi : ${Math.round(timing.handLatencyMs)} ms`;
 }
 function detect(now){
- if(!stream||video.readyState<2||mode==='camera'||mode==='nova')return;
+ if(!stream||video.readyState<2||mode==='camera')return;
  const session=trackingSession,needMask=$('cutout').checked||$('outline').checked||mode==='pool';
  const submit=(worker,kind,width)=>{
   if(kind==='hand')trackingBusy=true;else if(kind==='face')faceBusy=true;else maskBusy=true;
@@ -313,8 +313,8 @@ function detect(now){
    worker.postMessage({type:'frame',bitmap,time:now,session,needMask},[bitmap]);
   }).catch(e=>{done();$('status').textContent='Capture impossible : '+e.message});
  };
- if(hand&&tracker&&!trackingBusy&&video.currentTime!==lastVideo&&now-lastDetect>=(mode==='ninja'?0:20)){lastVideo=video.currentTime;lastDetect=now;submit(tracker,'hand',960)}
- if(faceTracker&&!faceBusy&&now-lastFaceDetect>=220){lastFaceDetect=now;submit(faceTracker,'face',320)}
+ if(mode!=='nova'&&hand&&tracker&&!trackingBusy&&video.currentTime!==lastVideo&&now-lastDetect>=(mode==='ninja'?0:20)){lastVideo=video.currentTime;lastDetect=now;submit(tracker,'hand',960)}
+ if(mode!=='nova'&&faceTracker&&!faceBusy&&now-lastFaceDetect>=220){lastFaceDetect=now;submit(faceTracker,'face',320)}
  if(needMask&&pose&&maskTracker&&!maskBusy&&now-lastMaskDetect>=(held?180:100)){lastMaskDetect=now;submit(maskTracker,'pose',640)}
  if(!needMask)mask=null;
 }
@@ -334,7 +334,7 @@ function drawCamera(){
 let contourMask=null,contourPoints=[];
 function maskContour(){if(mask===contourMask)return contourPoints;contourMask=mask;contourPoints=[];if(!mask)return contourPoints;const step=3;for(let y=step;y<maskH-step;y+=step)for(let x=step;x<maskW-step;x+=step){const i=y*maskW+x;if(mask[i]>.55&&(mask[i-step]<.55||mask[i+step]<.55||mask[i-step*maskW]<.55||mask[i+step*maskW]<.55))contourPoints.push({x:x/maskW,y:y/maskH})}return contourPoints}
 function drawContour(){const t=videoTransform();ctx.save();clipPlayer(ctx,t);ctx.fillStyle='#b5ff6860';ctx.beginPath();for(const p of maskContour()){const x=t.mirror-t.ox-p.x*video.videoWidth*t.scale,y=t.oy+p.y*video.videoHeight*t.scale;ctx.rect(x,y,2,2)}ctx.fill();ctx.restore()}
-function draw(now){if(mode==='nova')return;if(mode==='ninja'){drawNinja(now);return}ctx.clearRect(0,0,W,H);drawChristmas(now,false);if(mode==='tetris'||mode==='tictactoe'){ctx.fillStyle='#e7f3ed';ctx.fillRect(tetrisCamera.x,tetrisCamera.y,tetrisCamera.width,tetrisCamera.height)}if(stream&&video.readyState>=2){drawCamera()}
+function draw(now){if(mode==='nova'){drawNovaPortrait(now);syncNovaDonationsPanel();return}if(mode==='ninja'){drawNinja(now);return}ctx.clearRect(0,0,W,H);drawChristmas(now,false);if(mode==='tetris'||mode==='tictactoe'){ctx.fillStyle='#e7f3ed';ctx.fillRect(tetrisCamera.x,tetrisCamera.y,tetrisCamera.width,tetrisCamera.height)}if(stream&&video.readyState>=2){drawCamera()}
 if(mode==='camera'){drawChristmas(now,true);drawLeaderboard(now);drawCameraEditor();return}
 if(mode==='tetris'){drawChristmas(now,true);drawTetris();drawCameraEditor();return}if(mode==='tictactoe'){drawChristmas(now,true);drawTicTacToe();drawCameraEditor();return}
 if(mask&&$('outline').checked)drawContour();
@@ -673,14 +673,23 @@ function undoTicTacToe(){
  tttMessage=b.gift.name+' · O annulé, don à replacer.';tttCache='';tttRefreshConflicts();syncTicTacToe();$('tttDonor').value=b.gift.creditId;return true;
 }
 
-const NOVA_URL='https://tommyaudetcontact-wq.github.io/NovaLiveStream/';let novaRoom=null,novaReady=false,novaCreateRequested=false;
-function ensureNovaFrame(){const frame=$('novaFrame');if(!frame.getAttribute('src')){const url=new URL(NOVA_URL);url.searchParams.set('embed','1');url.searchParams.set('parentOrigin',location.origin);frame.src=url.href}else if(novaReady)frame.contentWindow.postMessage({type:'nova:status'},new URL(NOVA_URL).origin)}
+const NOVA_URL='https://tommyaudetcontact-wq.github.io/NovaLiveStream/';let novaRoom=null,novaPlayers=0,novaReady=false,novaCreateRequested=false;
+function ensureNovaFrame(){fitNovaFrame();const frame=$('novaFrame');if(!frame.getAttribute('src')){const url=new URL(NOVA_URL);url.searchParams.set('embed','1');url.searchParams.set('parentOrigin',location.origin);frame.src=url.href}else if(novaReady)frame.contentWindow.postMessage({type:'nova:status'},new URL(NOVA_URL).origin)}
 window.addEventListener('message',e=>{const frame=$('novaFrame');if(e.source!==frame.contentWindow||e.origin!==new URL(NOVA_URL).origin)return;
  if(e.data?.type==='nova:ready'){novaReady=true;frame.contentWindow.postMessage({type:novaCreateRequested?'nova:create':'nova:status'},e.origin);novaCreateRequested=false;}
- if(e.data?.type==='nova:state'&&/^\d{6}$/.test(String(e.data.code))){novaRoom=String(e.data.code);const url=new URL(NOVA_URL);url.searchParams.set('room',novaRoom);$('novaJoin').href=url.href;$('novaStatus').textContent='Salon '+novaRoom+' · '+Math.min(32,Math.max(0,Number(e.data.players)||0))+'/32 joueurs';}
+ if(e.data?.type==='nova:state'&&/^\d{6}$/.test(String(e.data.code))){novaRoom=String(e.data.code);novaPlayers=Math.min(32,Math.max(0,Number(e.data.players)||0));const url=new URL(NOVA_URL);url.searchParams.set('room',novaRoom);$('novaJoin').href=url.href;$('novaStatus').textContent='Salon '+novaRoom+' · '+Math.min(32,Math.max(0,Number(e.data.players)||0))+'/32 joueurs';}
 });
 $('novaCreate').onclick=()=>{ensureNovaFrame();if(novaReady)$('novaFrame').contentWindow.postMessage({type:'nova:create'},new URL(NOVA_URL).origin);else{novaCreateRequested=true;$('novaStatus').textContent='Nova charge, puis le salon sera créé.'}};
 $('novaCopy').onclick=async()=>{if(!novaRoom){$('novaStatus').textContent='Crée le salon Nova avant de copier son invitation.';return}try{await navigator.clipboard.writeText($('novaJoin').href);$('novaStatus').textContent='Invitation du salon '+novaRoom+' copiée.'}catch{$('novaStatus').textContent=$('novaJoin').href}};
 $('mode').addEventListener('change',()=>{if(mode==='nova'){document.querySelector('.guide h2').innerHTML='Toi et tes viewers.<br>Une partie de Nova.';document.querySelector('.note').textContent='Crée le salon, scanne le QR avec ton téléphone et joue avec tes viewers. Les mains restent sur les téléphones. Les dons restent en réserve.';document.querySelector('.mouse').textContent='Garde la page hôte ouverte. Utilise la régie à droite pour les connexions et les dons.'}});
 
 const requestedGame=typeof location!=='undefined'?new URLSearchParams(location.search).get('game'):null;if(requestedGame&&[...$('mode').options].some(o=>o.value===requestedGame)){$('mode').value=requestedGame;$('mode').dispatchEvent(new Event('change'))}
+
+let novaPanelCache='';
+function syncNovaDonationsPanel(){const last=giftReserve.at(-1),ranking=topDonors().map((r,i)=>(i+1)+'. '+r.name).join(' · '),key=giftReserve.length+'|'+last?.creditId+'|'+ranking;if(key===novaPanelCache)return;novaPanelCache=key;$('novaReserve').textContent=giftReserve.length+' cadeau(x) en réserve'+(last?' · dernier : '+last.name:'');$('novaDonors').textContent=ranking?'Top 3 · '+ranking:'Les premiers dons ouvrent le top 3.'}
+$('mode').addEventListener('change',()=>{if(mode!=='nova')return;const items=document.querySelectorAll('.guide li');items[0].innerHTML='<b>Ouvre ton salon</b><p>Crée une partie sur l’écran hôte.</p>';items[1].innerHTML='<b>Scanne le QR</b><p>Toi et tes viewers rejoignez sur téléphone, jusqu’à 32 joueurs.</p>';items[2].innerHTML='<b>Joue sur ton téléphone</b><p>Les mains restent privées. Garde cet écran hôte ouvert.</p>'});
+
+function fitNovaFrame(){if(typeof document==='undefined')return;const stage=$('stage');if(stage.getBoundingClientRect)$('novaFrame').style.transform='scale('+(stage.getBoundingClientRect().width/1080)+')'}
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(fitNovaFrame).observe($('stage'));
+window.addEventListener('resize',fitNovaFrame);
+function drawNovaPortrait(now){ctx.clearRect(0,0,W,H);drawChristmas(now,false);ctx.fillStyle='#e7f3ed';ctx.fillRect(tetrisCamera.x,tetrisCamera.y,tetrisCamera.width,tetrisCamera.height);if(stream&&video.readyState>=2)drawCamera();drawChristmas(now,true);drawBoardSidePanels();drawCameraEditor();ctx.save();ctx.fillStyle='#16483f';ctx.fillRect(18,100,W-36,110);ctx.fillStyle='#ffe3a1';ctx.font='bold 24px system-ui';ctx.textAlign='left';ctx.fillText('NOVA · JOUE AVEC LE LIVE',30,130,W-60);ctx.fillStyle='#fff5df';ctx.font='18px system-ui';ctx.fillText(novaRoom?'Salon '+novaRoom+' · '+novaPlayers+'/32 joueurs':'Crée ton salon, puis partage le QR.',30,159,W-60);ctx.font='bold 18px system-ui';ctx.fillText(giftReserve.length+' cadeau(x) en réserve',30,189,W-60);ctx.fillStyle='#16483f';ctx.fillRect(18,883,W-36,38);ctx.fillStyle='#fff5df';ctx.textAlign='center';ctx.font='bold 16px system-ui';ctx.fillText('Scanne le QR et joue sur ton téléphone.',W/2,907,W-56);ctx.restore()}
