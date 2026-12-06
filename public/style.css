@@ -1,0 +1,71 @@
+*{box-sizing:border-box}body{margin:0;background:#0b1017;color:#eef3f9;font:16px system-ui,sans-serif}main{min-height:100vh;display:grid;grid-template-columns:minmax(260px,330px) minmax(300px,540px) minmax(230px,290px);justify-content:center;gap:38px;padding:32px}aside{padding:12px 0}.brand{font-weight:900;letter-spacing:2px;color:#b5ff68}.brand small{display:block;font-size:12px;color:#82909e;margin-top:9px}h1{font-size:48px;line-height:1.05;letter-spacing:-2px;margin:32px 0 16px}.intro{color:#9caabb;line-height:1.6;margin-bottom:25px}button,input,select{font:inherit}button{cursor:pointer;border:1px solid #344152;background:#192331;color:#eef3f9;border-radius:10px;padding:12px 15px}button:hover{background:#2c3d4d}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b5ff68}button:disabled{opacity:.5;cursor:wait}.primary{background:#b5ff68;color:#101909;font-weight:750;width:100%}.primary:hover{background:#cbff93}#status{font-size:14px;line-height:1.5;color:#b5ff68;min-height:44px}label{display:block;color:#aebaca;font-size:14px;margin:14px 0}input:not([type=checkbox]),select{display:block;width:100%;border:1px solid #344152;background:#111a25;color:white;border-radius:8px;padding:10px;margin-top:8px}input[type=range]{padding:0;accent-color:#b5ff68}input[type=checkbox]{accent-color:#b5ff68}output{float:right}section{border-top:1px solid #283240;padding-top:12px;margin-top:20px}h2{font-size:19px}section h2{font-size:16px}.gifts{display:flex;gap:7px}.gifts button{flex:1;padding:12px 5px}.gifts small{display:block;font-size:12px;color:#9caabb;margin-top:7px}#rain,#reset{width:100%;margin-top:10px;font-size:14px}.privacy{font-size:13px;line-height:1.7;color:#7d8d9f}.stage-wrap{display:flex;flex-direction:column;align-items:center;gap:14px}.stage{width:100%;aspect-ratio:9/16;max-height:calc(100vh - 100px);position:relative;overflow:hidden;border:1px solid #344152;border-radius:22px;background:radial-gradient(ellipse at 30% 25%,#283a43,#101c25 65%);box-shadow:0 25px 80px #0008}.stage canvas{width:100%;height:100%;position:absolute;inset:0;touch-action:none}.stage video{display:none}.hud{position:absolute;top:22px;left:20px;right:20px;display:flex;justify-content:space-between;pointer-events:none;font-size:14px;font-weight:700}.hud b{font-size:27px}.badge{background:#102318d9;color:#b5ff68;border:1px solid #7aad4f;border-radius:20px;padding:7px 10px;height:34px;font-size:12px}.welcome{position:absolute;top:30%;left:0;width:100%;text-align:center;pointer-events:none}.welcome span{font-size:60px;color:#b5ff68}.welcome h2{font-size:32px;letter-spacing:-1px}.welcome p{line-height:1.7;color:#b6c5d2}.welcome button{pointer-events:auto}#toast{position:absolute;bottom:55px;left:18px;right:18px;text-align:center;font-size:14px;background:#101822c9;padding:12px;border-radius:9px;pointer-events:none}.stage-footer{position:absolute;bottom:20px;left:20px;right:20px;font-size:10px;letter-spacing:2px;color:#afbfce;pointer-events:none}.stage-footer span{float:right}.guide{padding-top:60px;color:#94a5b7;font-size:14px;line-height:1.65}.eyebrow{font-size:12px;letter-spacing:2px;color:#b5ff68}.guide h2{font-size:32px;color:white;line-height:1.2;letter-spacing:-1px}.guide ol{padding-left:23px}.guide li{padding-left:8px;margin:26px 0}.guide b{color:#edf3f8;font-size:16px}.guide p{margin-top:6px}.note{padding:18px;border:1px solid #43583b;border-radius:12px;background:#b5ff680a;color:#c9e4b4}.mouse{border-top:1px solid #283240;padding-top:20px}.stage:fullscreen{height:100vh;width:auto;max-height:100vh;border:0;border-radius:0;margin:auto}#full{font-size:13px}@media(max-width:1050px){main{gap:24px;grid-template-columns:280px minmax(280px,480px)}.guide{grid-column:1/-1;display:none}}@media(max-width:650px){main{display:flex;flex-direction:column;padding:16px}.stage-wrap{order:-1}.stage{width:min(100%,430px);max-height:none}aside{width:100%}h1{font-size:34px;margin-top:20px}.guide{display:block;padding-top:0}}
+
+@media(min-width:651px){.stage{width:min(100%,calc(56.25dvh - 56.25px));max-height:none}}
+
+#resetRanking{width:100%;margin-top:10px;font-size:14px}
+
+.sling-mode #toast{top:27%;bottom:auto}
+
+.live-settings p{font-size:14px;line-height:1.5}.live-settings a{color:#b5ff68;font-size:14px}.connect-buttons{display:flex;gap:8px;margin-top:12px}.connect-buttons button{flex:1;padding:10px 6px;font-size:14px}[data-state=connected]{color:#b5ff68}[data-state=error]{color:#ffac92}
+
+#exitFull{display:none}
+.operator-app:is(:fullscreen,.operator-view){position:fixed;inset:0;z-index:999;box-sizing:border-box;margin:0;padding:0;width:100vw;height:100dvh;display:grid;grid-template-columns:56.25dvh minmax(0,1fr);grid-template-rows:100dvh;gap:0;overflow:hidden;background:#0b1017;align-items:start;justify-content:stretch}
+.operator-app:is(:fullscreen,.operator-view) .stage-wrap{grid-column:1;grid-row:1;order:0;width:56.25dvh;height:100dvh;display:block;overflow:hidden}
+.operator-app:is(:fullscreen,.operator-view) .stage{box-sizing:border-box;width:100%;height:100dvh;max-height:none;aspect-ratio:9/16;border:0;border-radius:0;box-shadow:none}
+.operator-app:is(:fullscreen,.operator-view) #full{display:none}
+.operator-app:is(:fullscreen,.operator-view) .guide{display:none}
+.operator-app:is(:fullscreen,.operator-view) .control-panel{box-sizing:border-box;grid-column:2;grid-row:1;width:100%;height:100dvh;max-width:none;padding:20px;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));align-content:start;align-items:start;gap:18px}
+.operator-app:is(:fullscreen,.operator-view) .control-panel>section{min-width:0;margin:0;padding:16px;border:1px solid #344152;border-radius:12px;background:#101925}
+.operator-app:is(:fullscreen,.operator-view) .control-panel>.brand{grid-column:1/-1}
+.operator-app:is(:fullscreen,.operator-view) .control-panel>h1,.operator-app:is(:fullscreen,.operator-view) .control-panel>.intro{display:none}
+.operator-app:is(:fullscreen,.operator-view) #exitFull{display:block;grid-column:1/-1;justify-self:start}
+.operator-app:is(:fullscreen,.operator-view) .control-panel>.privacy{grid-column:1/-1}
+.operator-app:is(:fullscreen,.operator-view) .live-settings{grid-row:span 2}
+@media(max-width:900px){.operator-app:is(:fullscreen,.operator-view) .control-panel{padding:12px;gap:12px;grid-template-columns:minmax(0,1fr)}}
+
+body.operator-mode{overflow:hidden}
+
+[hidden]{display:none!important}
+
+.bubble-mode #toast{top:71%;bottom:auto;font-size:12px}
+
+/* Noël : sapin, canne de sucre, guirlandes et papier cadeau. */
+body{background:#071e26;color:#fff5df;background-image:radial-gradient(circle at 15% 5%,#164a43 0,transparent 42%);font-family:Trebuchet MS,system-ui,sans-serif}
+.brand{color:#ffe09a;letter-spacing:1px}.brand small{color:#9dd5bf;letter-spacing:0;font-size:14px}h1{color:#fff4dc;text-shadow:3px 3px 0 #a52d43;font-weight:900}.intro{color:#b8d7ce}
+button{background:#123e3b;border-color:#356254;color:#fff3db;border-radius:14px;transition:transform .16s,background .16s}button:hover{background:#245b4b;transform:translateY(-2px)}button:active{transform:scale(.96)}.primary{background:#df3c52;color:#fff8e7;box-shadow:0 5px 0 #861f34}.primary:hover{background:#ed5266}
+label,.privacy,.guide{color:#b9d2c9}input:not([type=checkbox]),select{background:#092b30;border-color:#3b665b;color:#fff4dd}input[type=range],input[type=checkbox]{accent-color:#e95765}section{border-color:#38594f}section h2{color:#ffe09a}.live-settings a,.eyebrow,#status{color:#ffe09a}
+.stage{border:3px solid #f3d69b;background:#092b32;box-shadow:0 20px 65px #0008,0 0 0 5px #ac3044}.badge{color:#ffe09a;background:#153d31e8;border-color:#b69a5d}.stage-footer{color:#153e38;font-weight:900;letter-spacing:1px}.welcome span{color:#ffe09a;display:inline-block;animation:star-dance 2.6s ease-in-out infinite}.welcome h2{color:#fff3cf;text-shadow:2px 3px #a02b3e}.welcome p{color:#c7e3d4}#toast{background:#08282be8;border:1px solid #d7bb7b;color:#fff2ce}.note{background:#143c32;border-color:#8e794f;color:#e3dec2}
+.operator-app:is(:fullscreen,.operator-view){background:#071e26}.operator-app:is(:fullscreen,.operator-view) .control-panel>section{background:#0b302f;border-color:#356052;border-top:4px solid #d64959}.operator-app:is(:fullscreen,.operator-view) .brand{color:#ffe09a}
+.gifts button{background:repeating-linear-gradient(135deg,#123e3b 0 12px,#16483f 12px 24px);border-color:#6e8c65}.gifts small{color:#e4cf9d}.christmas-switch{animation:christmas-arrival .65s ease-out}
+@keyframes christmas-arrival{0%{filter:brightness(1.7) saturate(.6)}100%{filter:brightness(1) saturate(1)}}@keyframes star-dance{0%,100%{transform:rotate(-10deg) scale(1)}50%{transform:rotate(10deg) scale(1.15)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Village de Noël en plein jour. */
+body{background:#f7f1df;background-image:radial-gradient(ellipse at top,#fffdf0,#d8eee7);color:#244f49}h1{color:#c73550;text-shadow:2px 2px #fff}h2,.guide h2,.guide b{color:#a82d46}.brand{color:#b72d46}.brand small,.intro,.privacy,.guide,label{color:#426b60}section h2,.eyebrow{color:#a82d46}
+button{background:#fff9eb;color:#285b50;border-color:#acc9b7;box-shadow:0 3px 0 #c6d6c7}button:hover{background:#ffe4c9}input:not([type=checkbox]),select{background:#fffdf5;color:#285247;border-color:#b9cec1}.primary{background:#de425c;color:#fff9ef;border-color:#bd2c47;box-shadow:0 4px #a92d43}.primary:hover{background:#ef6075}#status,.live-settings a{color:#a42a43}
+.gifts button{background:repeating-linear-gradient(135deg,#fff8e8 0 12px,#fae7d6 12px 24px)}.gifts small{color:#766044}.note{background:#fff5d9;color:#66552e;border-color:#d6bc7c}.stage{background:#c9edf0}.stage-footer{color:#466a5d}.badge{background:#fff8e5ed;color:#9b2942;border-color:#d2b67d}.hud{color:#96314c}.welcome h2{color:#b8314b;text-shadow:2px 2px #fff}.welcome p{color:#285247}.welcome span{color:#dd9e30}
+.operator-app:is(:fullscreen,.operator-view){background:#f5efdd}.operator-app:is(:fullscreen,.operator-view) .control-panel>section{background:#fffaf0;border-color:#d7c9a8;border-top-color:#d84860}.operator-app:is(:fullscreen,.operator-view) .brand{color:#b42e47}.operator-app:is(:fullscreen,.operator-view) .brand small{color:#426b60}
+.camera-only .hud,.camera-only #toast,.camera-only .welcome{display:none!important}
+
+/* Shared readable Christmas surfaces. */
+#toast{background:#16483f;color:#fff5df;border:2px solid #ead5a3;font-weight:600}.stage canvas{cursor:crosshair}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #a62946;outline-offset:3px}[data-state=connected]{color:#225c45}[data-state=error]{color:#a2213d}.privacy,.gifts small{color:#4a6255}.welcome p{background:#fff8e7ed;display:inline-block;padding:10px 18px;border-radius:10px}.hud b{color:#96314c;text-shadow:0 1px #fff}.stage-footer{background:#fff9e9d9;border-radius:4px;padding:3px}.sling-mode #toast{top:26%;font-size:13px}
+
+.bubble-mode #toast{top:71%;bottom:auto}.christmas-switch{animation:christmas-border .45s ease-out}@keyframes christmas-border{from{box-shadow:inset 0 0 0 5px #d6ab54}to{box-shadow:inset 0 0 0 0 transparent}}
+
+/* Keep the Bubble Popper playing field free of instruction banners. */
+.bubble-mode #toast{display:none}
+
+#undoThrow{display:block;width:100%;margin-top:12px;border:2px solid #a52e46;font-weight:700}button:disabled{opacity:.55;cursor:not-allowed}
+
+.tetris-mode #toast{display:none}#tetrisDrop{width:100%;margin-top:10px}#tetrisControls[hidden]{display:none}
+
+.stage.ninja-mode{aspect-ratio:16/9;width:min(100%,960px);max-height:none}.ninja-mode .hud,.ninja-mode #toast,.ninja-mode .stage-footer,.ninja-mode .welcome{display:none!important}
+.operator-app.ninja-view:is(:fullscreen,.operator-view){grid-template-columns:minmax(0,1fr) 310px}.operator-app.ninja-view:is(:fullscreen,.operator-view) .stage-wrap{width:100%;height:100dvh;display:flex;align-items:center;justify-content:center}.operator-app.ninja-view:is(:fullscreen,.operator-view) .stage{width:100%;height:auto;aspect-ratio:16/9;max-width:177.777dvh;max-height:100dvh}.operator-app.ninja-view:is(:fullscreen,.operator-view) .control-panel{display:block}.operator-app.ninja-view:is(:fullscreen,.operator-view) .control-panel>section{margin-top:14px}
+
+#ninjaControls[hidden]{display:none}#ninjaTopDonors{white-space:pre-line;line-height:1.9}#ninjaLives{color:#ab2944;font-size:27px;margin:12px 0}#ninjaControls h3{font-size:16px;color:#a82d46}#ninjaStats,#ninjaMessage{font-size:14px;line-height:1.5}
+
+.ttt-mode #toast,.ttt-mode .hud{display:none!important}#tttControls[hidden]{display:none}#tttControls button{margin-top:8px;width:100%}
+
+#tttQueue{font:inherit;font-size:13px;white-space:pre-wrap;max-height:150px;overflow:auto}.ttt-alert{padding:10px;margin:8px 0;background:#ffe3a1;color:#532b10;border:2px solid #a35c24;border-radius:10px}.ttt-alert span{font-weight:700}.ttt-alert button{font-size:13px}
+
+#novaFrame{width:100%;height:100%;border:0;position:absolute;inset:0;background:#101329}#novaFrame[hidden],#novaControls[hidden]{display:none}.stage.nova-mode{aspect-ratio:16/9;width:min(100%,1280px);max-height:none}.nova-mode #game,.nova-mode .hud,.nova-mode .welcome,.nova-mode #toast,.nova-mode .stage-footer{display:none!important}#novaControls button,#novaJoin{display:block;width:100%;margin-top:10px}#novaJoin{overflow-wrap:anywhere}

@@ -1,0 +1,4 @@
+const test=require('node:test'),assert=require('node:assert/strict');const {Tip}=require('../public/assets/finger-tracking.js');
+test('Cursor uses the exact measured fingertip without smoothing or extrapolation',()=>{const t=new Tip();for(const [x,y,time]of [[100,100,0],[850,400,33],[20,50,66],[500,200,99]]){t.sample({x,y},time);for(const age of [0,16,50,100])assert.deepEqual(t.at(time+age),{x,y,age})}});
+test('A direction change or stop never continues the preceding motion',()=>{const t=new Tip();t.sample({x:100,y:100},0);t.sample({x:800,y:100},33);t.sample({x:200,y:100},66);assert.equal(t.at(96).x,200);t.sample({x:200,y:100},99);assert.equal(t.at(129).x,200)});
+test('Missing tracking expires and nonfinite samples cannot corrupt a good tip',()=>{const t=new Tip();assert.equal(t.at(0),null);t.sample({x:100,y:200},0);t.sample({x:NaN,y:200},10);assert.equal(t.at(30).x,100);assert.equal(t.at(121),null)});
