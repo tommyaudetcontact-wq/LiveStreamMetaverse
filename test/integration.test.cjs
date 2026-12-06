@@ -322,3 +322,7 @@ vm.runInContext(`
 vm.runInContext(`
  mode='nova';giftReserve=[];clear();const reserveBeforeCredits=creditedGifts.size;gift('rose','Nova viewer',{id:'nova-don',platform:'tiktok',name:'Nova viewer',value:1,quantity:1,icon:'🌹'});if(gifts.length!==0||giftReserve.length!==1||giftReserve[0].name!=='Nova viewer')throw Error('Nova donation not reserved');const reservedKey=giftReserve[0].creditId;mode='basket';restoreReserve();if(giftReserve.length||gifts.length!==1||gifts[0].gift.creditId!==reservedKey)throw Error('Nova donation not restored');if(creditedGifts.size!==reserveBeforeCredits+1)throw Error('Nova donor counted twice');
  `,sandbox);console.log('PASS: Nova gifts remain reserved and restore without losing donor identity or double credit');
+
+vm.runInContext(`
+ switchMode('nova');if(W!==540||H!==960)throw Error('Nova live is not portrait');const novaCameraForTest=videoTransform();if(novaCameraForTest.left!==tetrisCamera.x||novaCameraForTest.top!==tetrisCamera.y||novaCameraForTest.bw/novaCameraForTest.bh!==9/16)throw Error('Nova camera does not share the portrait sidebar');
+ `,sandbox);console.log('PASS: Nova broadcast 9:16 and shared portrait webcam/sidebar layout');
