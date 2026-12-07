@@ -30,3 +30,12 @@ Zombie Arcade est volontairement hors de cette version. Les dépôts originaux u
 
 ## Développement
 Source canonique de la régie : public/. Backend local : server.cjs, live-events.cjs, bridge-auth.cjs. Tests : npm test. Chaque mise à jour est publiée par le workflow GitHub Pages après push sur main.
+
+## BD participative
+Ouvrir `?game=comic`. Quatre histoires originales de trois pages verticales (9:16), trois bulles par page et neuf numéros par histoire. Le cadre de diffusion reprend Tetris/Nova : BD à gauche, webcam et classement partagé à droite. Les illustrations proviennent de l’outil imagegen intégré et résident dans `public/assets/comics/`.
+
+Un événement de don reçu pendant ce mode devient un crédit BD unique. Dès 25 cents de jeu (conversion TikTok/Facebook existante), il est prioritaire; en dessous il reste une proposition. Le donateur TikTok écrit `1 son texte` (numéros 1 à 9, 180 caractères maximum). Le numéro désigne la bulle dans l’histoire sélectionnée à la réception de sa proposition. Les commentaires juste avant le don sont rapprochés pendant 60 secondes. Aucun texte ne s’affiche sans validation de la régie. Les commentaires Facebook ne sont pas fournis par Streamlabs : sélectionner le don et saisir son texte manuellement.
+
+Refuser, demander une nouvelle proposition, modifier une bulle ou remplacer explicitement son contenu sont des actions réversibles. Annuler/rétablir applique des changements ciblés; les nouveaux dons ne disparaissent pas avec un ancien instantané. Sessions, propositions, textes, positions et historique restent en stockage local. L’export JSON sauvegarde la session. Les cadeaux réservés des autres modes et le top 3 restent indépendants. Un don déjà accepté ne peut pas remplir une seconde bulle.
+
+Les bulles peuvent être déplacées à la souris; leur taille et police se règlent dans « Personnaliser la page ». La caméra garde les réglages partagés Tetris/Nova. Les textes sont insérés comme texte simple, jamais comme HTML.

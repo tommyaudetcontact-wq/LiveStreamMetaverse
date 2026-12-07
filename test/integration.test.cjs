@@ -326,3 +326,18 @@ vm.runInContext(`
 vm.runInContext(`
  switchMode('nova');if(W!==540||H!==960)throw Error('Nova live is not portrait');const novaCameraForTest=videoTransform();if(novaCameraForTest.left!==tetrisCamera.x||novaCameraForTest.top!==tetrisCamera.y||novaCameraForTest.bw/novaCameraForTest.bh!==9/16)throw Error('Nova camera does not share the portrait sidebar');
  `,sandbox);console.log('PASS: Nova broadcast 9:16 and shared portrait webcam/sidebar layout');
+// The comic studio owns only donations received while its mode is active.
+vm.runInContext(`
+mode='basket';clear();giftReserve=[];gift('rose','Before comic');
+let comicEvent=null;window.comicReceiveGift=(event,profile)=>{comicEvent={event,profile};return true};
+switchMode('comic');const beforeComicReserve=giftReserve.length;
+if(beforeComicReserve!==1||gifts.length)throw Error('Comic drained other game reserves');
+window.hoopReceiveLiveGift({id:'comic-live-25',platform:'tiktok',name:'Auteur',value:25,unit:'coins'});
+if(comicEvent?.profile.cents!==25||comicEvent.event.name!=='Auteur'||gifts.length||giftReserve.length!==beforeComicReserve)throw Error('Comic gift routing or conversion');
+let comicComment=null;window.comicReceiveComment=e=>comicComment=e;
+window.hoopReceiveLiveComment({platform:'tiktok',handle:'auteur',comment:'1 Mon pigeon!'});
+if(comicComment?.comment!=='1 Mon pigeon!')throw Error('Comic comment routing');
+if(cameraViewKey('comic')!=='tetris')throw Error('Comic portrait camera mismatch');
+switchMode('basket');if(!gifts.some(b=>b.gift.name==='Before comic'))throw Error('Comic lost old gift');
+`,sandbox);
+console.log('PASS: comic monetary tiers, comments, shared camera and preserved other-game reserves');

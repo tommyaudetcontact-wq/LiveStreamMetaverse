@@ -24,8 +24,8 @@ function normalizeFacebook(event){
 }
 function createDeduper(max=20000){const seen=new Set();return id=>{if(!id)return true;if(seen.has(id))return false;seen.add(id);if(seen.size>max)seen.delete(seen.values().next().value);return true}}
 function normalizeComment(input){
- const d=input?.event==='chat'?input.data:input;if(!d||typeof d!=='object')return null;const comment=text(d.comment??d.content,'',32);if(!/^[abc][123]$/i.test(comment))return null;
+ const d=input?.event==='chat'?input.data:input;if(!d||typeof d!=='object')return null;const comment=text(d.comment??d.content,'',190);if(!/^[abc][123]$/i.test(comment)&&!/^\s*[1-9]\s+\S[\s\S]{0,179}$/u.test(comment))return null;
  const handle=text(d.uniqueId??d.user?.uniqueId??d.user?.unique_id,'',64),name=text(d.nickname??d.user?.nickname,handle||'Anonyme',24),rawId=d.msgId??d.common?.msgId;
- return {id:rawId?'tiktok:chat:'+rawId:null,platform:'tiktok',name,handle,comment:comment.toUpperCase()};
+ return {id:rawId?'tiktok:chat:'+rawId:null,platform:'tiktok',name,handle,comment:/^[abc][123]$/i.test(comment)?comment.toUpperCase():comment};
 }
 module.exports={normalizeTikTok,normalizeFacebook,normalizeComment,createDeduper};
