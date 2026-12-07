@@ -1,5 +1,5 @@
 (function(root){
- const stories=[['Le rendez-vous du pigeon','couple'],['Super Ventouse','hero'],['Le royaume du tuyau','plumber'],['La grande évasion glacée','gamer']].map(([title,id],s)=>({title,id,pages:Array.from({length:3},(_,p)=>'assets/comics/page-'+String(s*3+p+1).padStart(2,'0')+'.png')}));
+ const stories=[['Le souper presque parfait','couple'],['Le sauvetage de trop','hero'],['Juste un petit débouchage','plumber'],['Encore cinq minutes','gamer']].map(([title,id],s)=>({title,id,pages:Array.from({length:3},(_,p)=>'assets/comics-v2/page-'+String(s*3+p+1).padStart(2,'0')+'.png')}));
  const clone=x=>JSON.parse(JSON.stringify(x));
  const identity=(a,b)=>a.platform===b.platform&&(a.handle&&b.handle?a.handle.toLowerCase()===b.handle.toLowerCase():a.name===b.name);
  function parse(text){const m=/^\s*([1-9])\s+([\s\S]+)$/.exec(String(text||''));return m&&m[2].trim()?{bubble:+m[1],text:m[2].trim().slice(0,180)}:null}
@@ -19,5 +19,6 @@
   redo(){const a=this.future.pop();if(!a)return false;this.move(a,true);this.history.push(a);return true}
   save(){return clone({credits:this.credits,slots:this.slots,layouts:this.layouts,history:this.history,future:this.future,serial:this.serial,story:this.story,page:this.page})}
  }
- const api={Studio,stories,parse,identity};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.LiveComics=api;
+ function textLayout(story,bubble,custom,areas){const measured=areas?.[story*3+Math.floor((bubble-1)/3)]?.[(bubble-1)%3];return custom?.artVersion===2?custom:{...(measured||{x:58,y:Math.floor((bubble-1)%3)*100/3+4,w:32,h:7}),font:custom?.font||12,artVersion:2}}
+ const api={Studio,stories,parse,identity,textLayout};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.LiveComics=api;
 })(globalThis);
