@@ -346,9 +346,9 @@ vm.runInContext(`
 mode='runner';clear();giftReserve=[];gift('rose','Alice');gift('star','Bob');
 if(giftReserve.length!==2||gifts.length)throw Error('Runner must receive one watch per gift');
 restoreReserve();if(giftReserve.length!==2)throw Error('Runner reserve drained');
-runner.toggle();giveRunnerWatch();if(giftReserve.length!==2)throw Error('Failed handoff consumed gift');
-runner.objects=[{kind:'person',lane:runner.lane,z:.9,done:false}];giveRunnerWatch();
-if(giftReserve.length!==1||giftReserve[0].name!=='Bob'||runner.delivered!==1)throw Error('Handoff must consume exactly the oldest gift');
+runner.toggle();runner.syncGifts(giftReserve);giveRunnerWatch();if(giftReserve.length!==2)throw Error('Failed handoff consumed gift');
+runner.x=runner.watches[0].x;runner.update(.01);runner.objects=[{kind:'person',x:runner.x,name:'Sam',variant:0,done:false}];giveRunnerWatch();
+if(giftReserve.length!==1||giftReserve[0].name!=='Bob'||runner.delivered!==1||runner.lastDelivery.donor!=='Alice')throw Error('Handoff must consume exactly the picked-up gift');
 giveRunnerWatch();if(giftReserve.length!==1)throw Error('Duplicate handoff consumed gift');
 switchMode('basket');if(gifts.length!==1||gifts[0].gift.name!=='Bob')throw Error('Mode switch lost watch');
 switchMode('runner');if(giftReserve.length!==1||giftReserve[0].name!=='Bob'||!runner.paused)throw Error('Return to runner lost reserve or pause');

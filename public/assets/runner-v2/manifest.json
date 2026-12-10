@@ -1,0 +1,75 @@
+{
+  "version": 2,
+  "palette": [
+    "#183B46",
+    "#FFF1D0",
+    "#56B9AA",
+    "#E87363"
+  ],
+  "view": "side elevation",
+  "source": "Built-in image_gen, generated for this project; normalized to four inks and sliced from a 4x2 atlas.",
+  "assets": [
+    {
+      "file": "jeweler-run-1.png",
+      "width": 253,
+      "height": 320,
+      "pivot": "bottom-center",
+      "alpha": true
+    },
+    {
+      "file": "jeweler-run-2.png",
+      "width": 255,
+      "height": 320,
+      "pivot": "bottom-center",
+      "alpha": true
+    },
+    {
+      "file": "recipient-man.png",
+      "width": 376,
+      "height": 195,
+      "pivot": "bottom-center",
+      "alpha": true
+    },
+    {
+      "file": "recipient-rich.png",
+      "width": 253,
+      "height": 320,
+      "pivot": "bottom-center",
+      "alpha": true
+    },
+    {
+      "file": "supercar.png",
+      "width": 378,
+      "height": 149,
+      "pivot": "bottom-center",
+      "alpha": true
+    },
+    {
+      "file": "barrier.png",
+      "width": 342,
+      "height": 234,
+      "pivot": "bottom-center",
+      "alpha": true
+    },
+    {
+      "file": "watch.png",
+      "width": 193,
+      "height": 320,
+      "pivot": "bottom-center",
+      "alpha": true
+    },
+    {
+      "file": "recipient-woman.png",
+      "width": 380,
+      "height": 222,
+      "pivot": "bottom-center",
+      "alpha": true
+    },
+    {
+      "file": "city.png",
+      "width": 1536,
+      "height": 768,
+      "alpha": false
+    }
+  ]
+}

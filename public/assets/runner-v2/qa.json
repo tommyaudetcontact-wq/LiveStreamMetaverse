@@ -1,0 +1,83 @@
+[
+  {
+    "file": "barrier.png",
+    "size": [
+      342,
+      234
+    ],
+    "visibleColors": 4,
+    "bytes": 3808
+  },
+  {
+    "file": "city.png",
+    "size": [
+      1536,
+      768
+    ],
+    "visibleColors": 4,
+    "bytes": 111965
+  },
+  {
+    "file": "jeweler-run-1.png",
+    "size": [
+      253,
+      320
+    ],
+    "visibleColors": 4,
+    "bytes": 7068
+  },
+  {
+    "file": "jeweler-run-2.png",
+    "size": [
+      255,
+      320
+    ],
+    "visibleColors": 4,
+    "bytes": 7099
+  },
+  {
+    "file": "recipient-man.png",
+    "size": [
+      376,
+      195
+    ],
+    "visibleColors": 4,
+    "bytes": 10663
+  },
+  {
+    "file": "recipient-rich.png",
+    "size": [
+      253,
+      320
+    ],
+    "visibleColors": 4,
+    "bytes": 9845
+  },
+  {
+    "file": "recipient-woman.png",
+    "size": [
+      380,
+      222
+    ],
+    "visibleColors": 4,
+    "bytes": 10729
+  },
+  {
+    "file": "supercar.png",
+    "size": [
+      378,
+      149
+    ],
+    "visibleColors": 4,
+    "bytes": 7775
+  },
+  {
+    "file": "watch.png",
+    "size": [
+      193,
+      320
+    ],
+    "visibleColors": 4,
+    "bytes": 7542
+  }
+]
