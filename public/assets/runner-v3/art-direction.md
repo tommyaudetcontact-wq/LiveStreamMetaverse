@@ -1,0 +1,6 @@
+# Photorealistic side-scroller art v3
+Generated using built-in image_gen. All final PNG sprites retain transparency and full photographic color. Source atlas sliced into equal 4×2 cells; subjects trimmed and resampled. City JPEG 1536×768, bottom-center sprite anchors.
+
+Sprite prompt: Photorealistic premium 2.5D side-view platformer atlas, transparent, 1536×1024, four columns and two rows. Two matching running frames of an elegant male jeweler in a charcoal suit carrying a watch briefcase; ordinary man and woman resting on bedrolls, respectfully depicted; man transformed into an affluent cream-suited man; red Lamborghini-inspired supercar; realistic concrete barrier; polished luxury wristwatch. Realistic skin, hair, fabric and cinematic daylight. No cartoon outlines, pixel art, Christmas, text or overlap.
+
+Environment prompt: Photorealistic side-elevation luxury shopping street, orthographic, 1536×768. Detailed stone/brick facades, jewelry boutique, cafe, balconies, greenery, warm cinematic afternoon lighting. Horizontal clear sidewalk at 84% image height, compatible continuation on both edges. No people, cars, obstacles, text, logos, Christmas or snow. Premium pre-rendered platformer aesthetic with photography-quality materials.

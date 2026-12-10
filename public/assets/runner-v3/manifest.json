@@ -1,0 +1,94 @@
+{
+  "source": "Built-in image_gen; photorealistic atlas, followed by transparent-background edit; deterministic slicing/alpha normalization using Pillow.",
+  "view": "2D side-scroller",
+  "assets": [
+    {
+      "name": "jeweler-run-1",
+      "size": [
+        320,
+        400
+      ],
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "name": "jeweler-run-2",
+      "size": [
+        326,
+        400
+      ],
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "name": "recipient-man",
+      "size": [
+        371,
+        154
+      ],
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "name": "recipient-rich",
+      "size": [
+        124,
+        400
+      ],
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "name": "supercar",
+      "size": [
+        375,
+        121
+      ],
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "name": "barrier",
+      "size": [
+        363,
+        189
+      ],
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "name": "watch",
+      "size": [
+        222,
+        400
+      ],
+      "alpha": [
+        0,
+        255
+      ]
+    },
+    {
+      "name": "recipient-woman",
+      "size": [
+        370,
+        169
+      ],
+      "alpha": [
+        0,
+        255
+      ]
+    }
+  ]
+}

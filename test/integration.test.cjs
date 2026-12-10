@@ -355,3 +355,16 @@ switchMode('runner');if(giftReserve.length!==1||giftReserve[0].name!=='Bob'||!ru
 if(cameraViewKey('runner')!=='tetris')throw Error('Runner camera layout');
 `,sandbox);
 console.log('PASS: runner donations, atomic handoff and gifts preserved across modes');
+
+vm.runInContext(`
+mode='runner';runner.reset();runnerGiftRevision='';
+const keyEvent={key:'ArrowRight',target:{tagName:'CANVAS'},preventDefault(){}};
+handleRunnerKey(keyEvent);for(let i=0;i<30;i++)physics(i/120);
+if(runner.x<=115||runner.paused)throw Error('Keyboard does not move/start runner');
+runnerKeys.clear();runner.setMove(0);
+handleRunnerKey({key:' ',target:{tagName:'CANVAS'},preventDefault(){}});physics(1);
+if(runner.y<=0)throw Error('Keyboard jump does not reach physics');
+runner.reset();handleRunnerKey({key:'ArrowRight',target:{tagName:'INPUT'},preventDefault(){throw Error('Typing intercepted')}});
+if(!runner.paused||runner.input)throw Error('Text field steals runner controls');
+`,sandbox);
+console.log('PASS: keyboard movement, autostart, jump and editable-field protection');

@@ -1,13 +1,13 @@
 (function(root){
  'use strict';
- const palette={ink:'#183B46',cream:'#FFF1D0',teal:'#56B9AA',coral:'#E87363'};
+ const palette={ink:'#18202B',cream:'#F5EFE5',teal:'#C8A96A',coral:'#CB7957'};
  const people=['Alex','Sam','Camille','Nora','Émile','Charlie'];
  class Game{
   constructor(random=Math.random){this.random=random;this.reset();}
   reset(){this.x=90;this.y=0;this.vy=0;this.vx=0;this.input=0;this.facing=1;this.elapsed=0;this.distance=0;this.lives=3;this.delivered=0;this.invulnerable=0;this.objects=[];this.watches=[];this.carried=[];this.generatedTo=0;this.serial=0;this.paused=true;this.over=false;this.message='Avance, ramasse une montre, puis offre-la avec E.';this.flash=0;this.lastDelivery=null;this.history=[];this.jumpBuffer=0;}
-  move(delta){if(!this.paused&&!this.over){this.x=Math.max(35,this.x+delta*45);this.facing=delta<0?-1:1;}}
-  setMove(delta){this.input=this.paused||this.over?0:Math.sign(delta);}
-  leap(){if(!this.paused&&!this.over)this.jumpBuffer=.14;}
+  move(delta){if(!this.over){this.paused=false;this.x=Math.max(35,this.x+delta*45);this.facing=delta<0?-1:1;}}
+  setMove(delta){if(delta&&!this.over)this.paused=false;this.input=this.over?0:Math.sign(delta);}
+  leap(){if(!this.over){this.paused=false;this.jumpBuffer=.14;}}
   toggle(){if(!this.over){this.paused=!this.paused;this.input=0;}}
   get speed(){return 175;}
   syncGifts(gifts){const live=new Map(gifts.map(g=>[g.creditId,g]));this.carried=this.carried.filter(g=>live.has(g.id));this.watches=this.watches.filter(g=>live.has(g.id));const known=new Set([...this.carried,...this.watches].map(g=>g.id));for(const gift of gifts){if(this.watches.length>=12)break;if(known.has(gift.creditId))continue;const x=this.x+130+this.watches.length*75;this.watches.push({id:gift.creditId,donor:String(gift.name||'Anonyme'),x});known.add(gift.creditId);}}
@@ -21,12 +21,12 @@
   }
  }
 
- const art={};if(typeof Image!=='undefined')for(const name of ['city','jeweler-run-1','jeweler-run-2','recipient-man','recipient-rich','recipient-woman','supercar','barrier','watch']){const im=new Image();im.src='assets/runner-v2/'+name+'.png';art[name]=im;}
+ const art={};if(typeof Image!=='undefined')for(const name of ['city','jeweler-run-1','jeweler-run-2','recipient-man','recipient-rich','recipient-woman','supercar','barrier','watch']){const im=new Image();im.src='assets/runner-v3/'+name+(name==='city'?'.jpg':'.png');art[name]=im;}
  function sprite(ctx,name,x,ground,height,flip=false){const im=art[name];if(!im?.complete||!im.naturalWidth)return;const width=height*im.naturalWidth/im.naturalHeight;ctx.save();ctx.translate(x,ground);if(flip)ctx.scale(-1,1);ctx.drawImage(im,-width/2,-height,width,height);ctx.restore();}
  function label(ctx,text,x,y,max=160,accent=false){ctx.font='bold 15px system-ui';let t=String(text);while(ctx.measureText(t).width>max-18&&t.length>2)t=t.slice(0,-2)+'…';const w=Math.min(max,ctx.measureText(t).width+18);ctx.fillStyle=accent?palette.ink:palette.cream;ctx.fillRect(x-w/2,y-19,w,25);ctx.fillStyle=accent?palette.cream:palette.ink;ctx.textAlign='center';ctx.fillText(t,x,y);}
  function draw(ctx,g,box,stock,time,nextDonor=''){
   const {x,y,width:w,height:h}=box;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.translate(x,y);ctx.scale(w/720,h/410);const ground=342,cam=Math.max(0,g.x-190);ctx.fillStyle=palette.cream;ctx.fillRect(0,0,720,410);const bg=art.city;if(bg?.complete&&bg.naturalWidth){const offset=-(cam*.45)%820;for(let xx=offset-820;xx<720;xx+=820)ctx.drawImage(bg,xx,0,820,410);}
-  ctx.fillStyle=palette.ink;ctx.fillRect(0,350,720,4);ctx.fillStyle=palette.cream;ctx.fillRect(0,355,720,55);ctx.strokeStyle=palette.teal;ctx.lineWidth=2;for(let xx=-(cam%90);xx<720;xx+=90){ctx.beginPath();ctx.moveTo(xx,355);ctx.lineTo(xx-20,410);ctx.stroke();}
+  ctx.strokeStyle='#302c2860';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,ground+2);ctx.lineTo(720,ground+2);ctx.stroke();
   for(const watch of g.watches){const xx=watch.x-cam;if(xx< -80||xx>800)continue;const lift=Math.sin(g.elapsed*4+watch.x)*5;sprite(ctx,'watch',xx,ground-32+lift,48);label(ctx,watch.donor,xx,ground-95,155);}
   for(const o of g.objects){const xx=o.x-cam;if(o.kind==='obstacle'){if(xx> -80&&xx<800)sprite(ctx,'barrier',xx,ground,45);continue;}const t=o.done?g.elapsed-o.changedAt:0;
    if(!o.done){sprite(ctx,o.variant?'recipient-woman':'recipient-man',xx,ground,48);label(ctx,o.name,xx,ground-62,125);}
@@ -37,7 +37,7 @@
   const d=g.lastDelivery;if(d&&g.elapsed-d.at<.65){const f=(g.elapsed-d.at)/.65;const wx=g.x+(d.x-g.x)*f-cam; sprite(ctx,'watch',wx,ground-75-Math.sin(f*Math.PI)*70,38);}
   ctx.fillStyle=palette.ink;ctx.fillRect(12,12,320,34);ctx.fillStyle=palette.cream;ctx.textAlign='left';ctx.font='bold 19px system-ui';ctx.fillText('♥ '+g.lives+'    ⌚ '+g.carried.length+' portée(s)    '+Math.floor(g.distance)+' m',25,36);
   const target=g.recipient();if(target&&!g.paused&&!g.over)label(ctx,g.carried.length?'E · OFFRIR À '+target.name:'RAMASSE UNE MONTRE',Math.max(130,Math.min(580,target.x-cam)),ground-150,270,true);
-  if(g.paused||g.over){ctx.fillStyle=palette.ink;ctx.fillRect(130,105,460,140);ctx.fillStyle=palette.cream;ctx.textAlign='center';ctx.font='bold 29px system-ui';ctx.fillText(g.over?'Fin de la tournée':g.elapsed?'Pause':'Le bijoutier du quartier',360,148);ctx.font='19px system-ui';ctx.fillText(g.over?'Tes dons inutilisés sont conservés.':'← → avancer · Espace sauter · E offrir',360,186);ctx.fillText('Démarrer / reprendre depuis la régie',360,220);}
+  if(g.paused||g.over){ctx.fillStyle=palette.ink;ctx.fillRect(130,105,460,140);ctx.fillStyle=palette.cream;ctx.textAlign='center';ctx.font='bold 29px system-ui';ctx.fillText(g.over?'Fin de la tournée':g.elapsed?'Pause':'Le bijoutier du quartier',360,148);ctx.font='19px system-ui';ctx.fillText(g.over?'Tes dons inutilisés sont conservés.':'← → avancer · Espace sauter · E offrir',360,186);ctx.fillText('Appuie sur une flèche ou sur Espace',360,220);}
   ctx.restore();ctx.save();ctx.strokeStyle=palette.ink;ctx.lineWidth=4;ctx.strokeRect(x,y,w,h);ctx.restore();
  }
  function receipt(ctx,g,box,nextDonor){const {x,y,width:w,height:h}=box;ctx.save();ctx.fillStyle=palette.ink;ctx.fillRect(x,y,w,h);const d=g.lastDelivery;ctx.fillStyle=palette.cream;ctx.font='bold 13px system-ui';ctx.textAlign='left';ctx.fillText(d?'LA DERNIÈRE MONTRE':'PROCHAINE MONTRE',x+12,y+22);sprite(ctx,d?'recipient-rich':'watch',x+43,y+h-10,d?78:65);ctx.fillStyle=palette.teal;ctx.font='bold 16px system-ui';ctx.fillText(d?d.donor:nextDonor||'En attente de dons',x+80,y+48,w-92);ctx.fillStyle=palette.cream;ctx.font='14px system-ui';ctx.fillText(d?'Offerte à '+d.recipient:'À ramasser dans la rue',x+80,y+73,w-92);ctx.fillText(d?'Départ en Lamborghini !':'Chaque montre porte son nom.',x+80,y+94,w-92);ctx.restore();}
