@@ -76,3 +76,7 @@ button{background:#fff9eb;color:#285b50;border-color:#acc9b7;box-shadow:0 3px 0 
 
 /* The artwork owns speech balloon shapes; HTML supplies only calibrated text. */
 .comic-balloon{background:transparent;border:0;border-radius:0;padding:0;line-height:1.08}.comic-balloon:focus-visible{outline:1px dashed #a62a49;outline-offset:2px}.comic-number{top:-8px;left:-10px;font-size:3.5cqw;min-width:4cqw;pointer-events:none}
+
+/* Runner shares the portrait camera/ranking layout without duplicate overlays. */
+.runner-mode .hud,.runner-mode #toast,.runner-mode .welcome,.runner-mode .stage-footer{display:none!important}
+#runnerControls[hidden]{display:none}#runnerControls button{margin-top:8px}#runnerGive,#runnerStart,#runnerRestart{width:100%}#runnerControls .connect-buttons{display:flex;gap:6px}#runnerControls .connect-buttons button{flex:1;min-height:44px}

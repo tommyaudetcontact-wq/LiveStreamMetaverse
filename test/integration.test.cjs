@@ -9,6 +9,7 @@ vm.runInContext(fs.readFileSync(sourceRoot+'assets/tetris.js','utf8'),sandbox);
 vm.runInContext(fs.readFileSync(sourceRoot+'assets/hand-safety.js','utf8'),sandbox);
 vm.runInContext(fs.readFileSync(sourceRoot+'assets/gift-audio.js','utf8'),sandbox);
 vm.runInContext(fs.readFileSync(sourceRoot+'assets/gift-tiers.js','utf8'),sandbox);
+vm.runInContext(fs.readFileSync(sourceRoot+'assets/watch-runner.js','utf8'),sandbox);
 vm.runInContext(fs.readFileSync(sourceRoot+'assets/ninja.js','utf8'),sandbox);
 vm.runInContext(fs.readFileSync(sourceRoot+'assets/finger-tracking.js','utf8'),sandbox);
 vm.runInContext(fs.readFileSync(sourceRoot+'assets/tic-tac-toe.js','utf8'),sandbox);
@@ -341,3 +342,16 @@ if(cameraViewKey('comic')!=='tetris')throw Error('Comic portrait camera mismatch
 switchMode('basket');if(!gifts.some(b=>b.gift.name==='Before comic'))throw Error('Comic lost old gift');
 `,sandbox);
 console.log('PASS: comic monetary tiers, comments, shared camera and preserved other-game reserves');
+vm.runInContext(`
+mode='runner';clear();giftReserve=[];gift('rose','Alice');gift('star','Bob');
+if(giftReserve.length!==2||gifts.length)throw Error('Runner must receive one watch per gift');
+restoreReserve();if(giftReserve.length!==2)throw Error('Runner reserve drained');
+runner.toggle();giveRunnerWatch();if(giftReserve.length!==2)throw Error('Failed handoff consumed gift');
+runner.objects=[{kind:'person',lane:runner.lane,z:.9,done:false}];giveRunnerWatch();
+if(giftReserve.length!==1||giftReserve[0].name!=='Bob'||runner.delivered!==1)throw Error('Handoff must consume exactly the oldest gift');
+giveRunnerWatch();if(giftReserve.length!==1)throw Error('Duplicate handoff consumed gift');
+switchMode('basket');if(gifts.length!==1||gifts[0].gift.name!=='Bob')throw Error('Mode switch lost watch');
+switchMode('runner');if(giftReserve.length!==1||giftReserve[0].name!=='Bob'||!runner.paused)throw Error('Return to runner lost reserve or pause');
+if(cameraViewKey('runner')!=='tetris')throw Error('Runner camera layout');
+`,sandbox);
+console.log('PASS: runner donations, atomic handoff and gifts preserved across modes');
