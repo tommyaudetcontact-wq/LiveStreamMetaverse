@@ -80,3 +80,6 @@ button{background:#fff9eb;color:#285b50;border-color:#acc9b7;box-shadow:0 3px 0 
 /* Runner shares the portrait camera/ranking layout without duplicate overlays. */
 .runner-mode .hud,.runner-mode #toast,.runner-mode .welcome,.runner-mode .stage-footer{display:none!important}
 #runnerControls[hidden]{display:none}#runnerControls button{margin-top:8px}#runnerGive,#runnerStart,#runnerRestart{width:100%}#runnerControls .connect-buttons{display:flex;gap:6px}#runnerControls .connect-buttons button{flex:1;min-height:44px}
+
+/* The watch runner has its own non-seasonal presentation. */
+body:has(.runner-view){background:#FFF1D0;color:#183B46}.runner-view .control-panel h1,.runner-view .guide h2{color:#183B46}.runner-view .stage{border-color:#183B46;box-shadow:0 12px 35px #183b4620}.runner-view .guide>p:not(.mouse){display:none}.runner-view .primary{background:#183B46;color:#FFF1D0}
