@@ -70,3 +70,5 @@ Les résultats et limites des essais figurent dans `VALIDATION.md`.
 **Ctrl+8** : remettre la police à zéro immédiatement, même pendant un KO. Les autres effets continuent. Le panneau supérieur gauche est compacté de 14 %.
 
 **Ctrl+9** : remettre le matin à 09:00 et la météo ensoleillée, puis laisser le cycle jour/nuit continuer.
+
+Bande des dons : en haut au centre, à l’intérieur du cadrage vertical 9:16. Les cinq paliers défilent toutes les quatre secondes, avec le détail de l’effet et une indication pièces/étoiles = points.

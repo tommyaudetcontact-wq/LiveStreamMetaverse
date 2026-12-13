@@ -23,6 +23,10 @@ public sealed class GtaLiveChaos : Script {
  readonly List<AttackCar> cars=new List<AttackCar>();
  readonly List<RocketShot> rocketShots=new List<RocketShot>();
  readonly GTA.Font hudFont=new GTA.Font("Arial",.017f,FontScaling.ScreenUnits,true,false);
+ readonly GTA.Font legendFont=new GTA.Font("Arial",.031f,FontScaling.ScreenUnits,true,false);
+ readonly GTA.Font legendSmallFont=new GTA.Font("Arial",.018f,FontScaling.ScreenUnits,true,false);
+ readonly string[] legendTitles={"1–4 : CHUTE","5–9 : FRAPPEUR","10–99 : CHAUFFARD","100–499 : 5 ROQUETTES","500+ : KO TOTAL · 2 MIN"};
+ readonly string[] legendDetails={"Projection vers l’arrière","3 coups qui te font tomber","Il te poursuit jusqu’à te renverser","Une roquette par seconde","Police max · 5 autos · roquette / 15 s"};
  readonly List<Command> recent=new List<Command>();
  readonly Dictionary<string,int> totals=new Dictionary<string,int>();
  long hudSerial; string announcement=""; int announcementUntil;
@@ -208,6 +212,18 @@ public sealed class GtaLiveChaos : Script {
  void UpdateRoute(Ped p){Blip waypoint=Game.GetWaypoint();if(waypoint==null||!waypoint.Exists()){hasRoute=false;return;}Vector3 target=waypoint.Position;routeDistance=Horizontal(p.Position,target);if(!hasRoute||Horizontal(target,routeTarget)>2){routeTarget=target;routeStartDistance=Math.Max(8,routeDistance);hasRoute=true;}routePercent=routeDistance<=8?100:Math.Max(0,Math.Min(100,100*(1-routeDistance/routeStartDistance)));}
  static string TimeLeft(int until){int seconds=Math.Max(0,(int)Math.Ceiling((until-Game.GameTime)/1000.0));return (seconds/60)+":"+(seconds%60).ToString("00");}
  void HudText(GraphicsEventArgs e,string text,float x,float y,Color color){e.Graphics.DrawText(text,.018f+(x-.018f)*.86f,.035f+(y-.035f)*.86f,color,hudFont);}
+ void DrawGiftLegend(GraphicsEventArgs e){
+  // Keep the whole banner inside a centered 9:16 crop of the 16:9 gameplay.
+  const float x=.36f,y=.012f,width=.28f,height=.108f;
+  int tier=(Game.GameTime/4000)%legendTitles.Length;
+  Color accent=tier==4?Color.FromArgb(255,255,110,80):Color.Gold;
+  e.Graphics.DrawRectangle(new RectangleF(x,y,width,height),Color.FromArgb(235,10,17,25));
+  e.Graphics.DrawRectangle(new RectangleF(x,y,width,.003f),accent);
+  e.Graphics.DrawText("DONS · 1 PIÈCE / ÉTOILE = 1 POINT",new RectangleF(x+.007f,y+.009f,width-.014f,.025f),TextAlignment.Center,accent,legendSmallFont);
+  e.Graphics.DrawText(legendTitles[tier],new RectangleF(x+.007f,y+.032f,width-.014f,.037f),TextAlignment.Center,Color.White,legendFont);
+  e.Graphics.DrawText(legendDetails[tier],new RectangleF(x+.007f,y+.071f,width-.014f,.026f),TextAlignment.Center,Color.White,legendSmallFont);
+  for(int i=0;i<5;i++)e.Graphics.DrawRectangle(new RectangleF(x+i*width/5,y+height-.003f,width/5-.002f,.003f),i==tier?accent:Color.FromArgb(255,55,65,75));
+ }
  void Draw(object sender,GraphicsEventArgs e){
   if(!active||Game.isMultiplayer)return;
   e.Graphics.Scaling=FontScaling.ScreenUnits;
@@ -223,6 +239,7 @@ public sealed class GtaLiveChaos : Script {
   List<string> effects=new List<string>();if(fallUntil>Game.GameTime)effects.Add("Chute "+TimeLeft(fallUntil));if(cars.Count>0)effects.Add(cars.Count+" chauffeur(s) · jusqu’à la chute");if(brawlers.Count>0)effects.Add(brawlers.Count+" adversaire(s) · trois coups chacun");if(chaosUntil>Game.GameTime)effects.Add("KO TOTAL "+TimeLeft(chaosUntil));if(restoringRocket)effects.Add("Roquettes "+TimeLeft(rocketEnd)+" · "+rocketsLeft+" à tirer");if(wantedUntil>Game.GameTime)effects.Add("6 étoiles "+TimeLeft(wantedUntil));
   for(int i=0;i<effects.Count;i++)HudText(e,effects[i],0.03f,0.365f+i*0.028f,Color.Gold);
   if(effects.Count==0)HudText(e,"Aucun effet de don en cours",0.03f,0.365f,Color.White);
+  DrawGiftLegend(e);
   if(Game.GameTime<announcementUntil){e.Graphics.DrawRectangle(new RectangleF(.31f,.16f,.67f,.06f),Color.FromArgb(210,22,10,10));e.Graphics.DrawText(Clean(announcement,100),.325f,.175f,Color.Gold);}
   foreach(AttackCar a in cars)if(a.labelVisible){e.Graphics.DrawRectangle(new RectangleF(a.labelX-.08f,a.labelY-.02f,.16f,.035f),Color.FromArgb(220,190,20,25));e.Graphics.DrawText(Clean(a.gift.name,22),new RectangleF(a.labelX-.075f,a.labelY-.019f,.15f,.03f),TextAlignment.Center,Color.White);e.Graphics.DrawText("▼",a.labelX-.005f,a.labelY+.012f,Color.Red);}
   foreach(Brawler b in brawlers)if(b.labelVisible){e.Graphics.DrawRectangle(new RectangleF(b.labelX-.08f,b.labelY-.02f,.16f,.035f),Color.FromArgb(220,110,65,10));e.Graphics.DrawText(Clean(b.gift.name,20)+" · "+b.hits+"/3",new RectangleF(b.labelX-.075f,b.labelY-.019f,.15f,.03f),TextAlignment.Center,Color.White);}
