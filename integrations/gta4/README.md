@@ -29,6 +29,16 @@ Les raccourcis et les boutons de régie sont marqués TEST et exclus du classeme
 
 Chaque adversaire porte le nom du donateur et son compteur de coups. Le compteur s’appuie sur les dégâts attribués à cet adversaire, ou le passage rapide de sa main contre le corps pendant un combat. Un chauffeur ne termine pas sa mission lorsque le joueur tombe pour une autre raison : il faut le contact de cette voiture en mouvement, puis une posture au sol confirmée.
 
+Les adversaires à pied poursuivent en sprint par le navmesh puis lancent une animation de coup à portée. Le passage de la main contre le corps provoque une projection à l’opposé de l’attaquant et une chute; les coups pendant une chute ne consomment pas les coups suivants. Les missions sont scriptées pour éviter le recul et les hésitations du combat civil face au ragdoll.
+
+Les chauffeurs utilisent la poursuite avec collision, avec navigation routière à distance et poursuite directe à proximité. Si la voiture reste bloquée, elle recule puis reprend sa cible; après plusieurs blocages elle essaie aussi de tourner. Une cible proche derrière la voiture déclenche une attaque en marche arrière. Ces manœuvres ne téléportent pas les voitures.
+
+Chauffeurs et frappeurs sont protégés contre les balles, ignorés comme cibles par la police et gardent leur tâche. Les voitures de don sont également protégées contre les tirs.
+
+Les balles touchant le joueur restent détectables : la réserve de santé est élevée et rechargée à chaque tick, les coups critiques sont désactivés et les dégâts de feu/explosion/chute sont bloqués. Une balle attribuée à un tireur applique une poussée suivant l’axe tireur-joueur, sans modifier la caméra. Il ne s’agit pas d’une simulation de la normale exacte du projectile sur chaque os.
+
+La météo reste ensoleillée pendant le mode, sans modifier l’heure ni la vitesse du cycle jour/nuit. La météo précédente revient à la désactivation.
+
 ## Roquettes et physique
 
 Le bazooka est un objet du jeu attaché à la main. Son axe tridimensionnel détermine la direction des projectiles, y compris vers le sol; la caméra ne sert pas à viser. Le module crée les modèles de roquette du jeu, les propulse physiquement et déclenche une explosion Rocket à la collision ou à expiration. Il ne force aucune animation de tir et ne bloque pas les commandes du personnage pour tirer. Aucun modèle ni fichier de données GTA n’est inclus dans le paquet.
@@ -56,3 +66,5 @@ Les résultats et limites des essais figurent dans `VALIDATION.md`.
 - API ScriptHookDotNet : https://github.com/HazardX/gta4_scripthookdotnet
 - Natives GTA IV : https://wiki.gtaconnected.com/Client/Natives/IV
 - Référence historique de ragdoll contrôlable : Drink Anywhere, Will_I_Beard, https://www.gtagaming.com/drink-anywhere-v1-3-f21992.html
+
+**Ctrl+8** : remettre la police à zéro immédiatement, même pendant un KO. Les autres effets continuent. Le panneau supérieur gauche est compacté de 14 %.

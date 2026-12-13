@@ -16,3 +16,16 @@ Configuration : GTA IV Complete Edition 1.2.0.59, ScriptHookDotNet 1.7.1.8 BETA 
 - Les anciens appels de tir et de projection écran natifs qui provoquaient des erreurs mémoire ont été retirés. Les étiquettes utilisent une projection calculée et mise en cache.
 
 Les essais ne créent aucune sauvegarde GTA. Le paquet contient uniquement les deux DLL du projet, leurs sources et leurs scripts de compilation/installation; aucun chargeur ni modèle GTA.
+
+## Correctifs de poursuite et d'impacts
+
+- Le panneau supérieur gauche est réduit de 14 % en largeur/hauteur, avec une police plus compacte.
+- Ctrl+8 remet la police à zéro, y compris pendant un KO; cela annule son compteur de poursuite sans annuler les autres effets.
+- Les étiquettes suivent le toit des voitures et la tête des personnages avec une projection corrigée pour le format de l'écran.
+- Vérification en jeu : Ctrl+8 a supprimé les étoiles; nouveau panneau observé; météo ExtraSunny confirmée en journée et cycle horaire non modifié par le code.
+- Réserve du joueur confirmée à 10 000 points dans le diagnostic local sous les tirs. Les impacts de balles attribués à un tireur ont déclenché des poussées enregistrées dans le journal.
+- Frappeur : animation Jab de la banque native MELEE_UNARMED_BASE déclenchée à 1,41 m; contact 1/3 suivi d'une chute confirmé dans le journal à 22:49:13 UTC. Le combat civil natif a été remplacé par approche navmesh et coups scriptés, sans riposte contre la police.
+- Chauffeurs : nouvelle consigne de collision (flag 6), apparition sur route, marche arrière en cas de blocage ou de cible derrière; virage supplémentaire après blocages répétés. Un contact de voiture suivi d'une chute a été confirmé avant le dernier changement de protections. Les manœuvres de dégagement restent dépendantes du décor et du trafic.
+- Chauffeurs et frappeurs : invincibilité, protection contre les balles, exclusion des cibles de la police et maintien des tâches configurés. Voitures protégées contre les balles. Cela ne garantit pas que tous les obstacles physiques de la carte soient franchissables.
+- Validation finale : trois contacts 1/3, 2/3, 3/3, chacun suivi de « Limp knockdown applied », à 22:49:13, 22:49:18 et 22:49:26 UTC. Le compteur ne progresse pas pour les animations qui ratent le corps.
+- Version finale chargée à 22:48:50 UTC; Ctrl+8 et panneau compact vérifiés ensuite dans cette version.
