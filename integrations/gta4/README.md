@@ -1,48 +1,58 @@
-# GTA Live Chaos
+# GTA Live Chaos · LiveStream Metaverse
 
-Module séparé pour GTA IV Complete Edition 1.2.0.59 avec le ScriptHookDotNet déjà installé. Aucun remplacement de ScriptHook, aucun changement au GPS ou aux repères.
+Module de mode histoire pour GTA IV Complete Edition 1.2.0.59, avec le ScriptHookDotNet déjà installé. Les fichiers du GPS DiscreetRouteIV restent inchangés.
 
-## Démarrage
+## Démarrer
 
-1. Démarrer la passerelle LiveStream Metaverse avec son `Lancer.bat` et connecter TikFinity à `flamingo_jon`. Pour Facebook, saisir la clé Socket Streamlabs dans la régie.
-2. Lancer GTA IV en mode histoire, charger la sauvegarde et placer son repère normalement.
-3. Ouvrir le téléphone et appuyer sur **L** pour activer/désactiver. **F10** sert de secours. Le numéro **548-555-0100** est aussi lié dans ScriptHookDotNet, mais sa détection est désactivée par le chargeur sur cette version Complete Edition.
-4. Vérifier « GTA LIVE ACTIF » dans la section GTA de la régie. Les boutons de test sont distincts des dons réels.
+1. Lancer `Lancer-GTA.bat` depuis la racine de LiveStreamMetaverse.
+2. Connecter TikFinity à son LIVE puis connecter TikTok dans la régie. Pour Facebook, saisir sa clé Socket Streamlabs dans la régie.
+3. Charger la sauvegarde GTA IV et placer son repère.
+4. Appuyer sur **F10** pour activer/désactiver. Téléphone ouvert + L est un raccourci supplémentaire selon le chargeur; la numérotation téléphonique est indisponible sur le chargeur Complete Edition installé.
 
-## Paliers exclusifs
+Actif : démarche saoule Euphoria contrôlable, caméra saoule désactivée, protection contre les dégâts, santé entretenue et interruption des tâches d’arrestation. L’accroupissement est bloqué pour éviter son conflit avec le ragdoll. La démarche est réengagée après récupération; elle ne remplace pas une chute en cours.
 
-| Valeur de jeu | Effet |
-|---|---|
-| 1 à 9 ¢ | Chute pendant trois secondes, puis récupération |
-| 10 à 24 ¢ | Voiture avec conducteur qui poursuit le personnage pendant 30 secondes |
-| 25 à 999 ¢ | Cinq roquettes, cadence nominale d'une seconde; un trébuchement peut retarder un tir |
-| 10 $ et plus | Six étoiles pendant cinq minutes; plusieurs dons prolongent cette durée |
+## Paliers exclusifs en points
 
-Comme la régie, le module utilise par défaut **1 pièce TikTok ou 1 étoile Facebook = 1 cent de valeur de jeu**. Il ne s’agit pas du montant CAD exact facturé par les plateformes. Un don déclenche seulement le palier le plus élevé applicable. Les effets attendent dans une file persistante; un don GTA ne joue pas aussi dans les jeux web.
+Une pièce TikTok ou une étoile Facebook vaut **un point de jeu**, sans conversion en dollars.
 
-Actif : invincibilité, protection contre les dégâts et ivresse entretenue; interruption des tâches d’arrestation sans désactiver la police. Les effets roquettes/chute/voiture sont séquencés. Les voitures créées par ce mod sont nettoyées après 30 secondes; leur cible est actualisée toutes les deux secondes. Aucun véhicule ambiant n’est supprimé. Un effet voiture attend si le joueur est dans un véhicule.
+| Points | Effet | Essai |
+|---|---|---|
+| 1–4 | Projection vers l’arrière et chute, sans accumulation des chutes | Ctrl+1 |
+| 5–9 | Un adversaire qui donne trois coups avant de disparaître | Ctrl+2 |
+| 10–99 | Chauffeur qui poursuit le joueur jusqu’à une chute causée par sa propre voiture, sans limite de temps | Ctrl+3 |
+| 100–499 | Cinq roquettes, une par seconde | Ctrl+4 |
+| 500 et plus | **KO total de deux minutes** : six étoiles, cinq chauffeurs et une roquette toutes les quinze secondes | Ctrl+5 |
 
-## Fichiers et arrêt
+Le KO lance huit roquettes, au début puis toutes les quinze secondes jusqu’à 1 min 45 s. Police, chauffeurs KO et bazooka se terminent à deux minutes de temps de jeu. Les voitures ordinaires restent jusqu’à leur chute confirmée. Une voiture détruite avant de réussir est remise en attente. Les effets véhicule attendent si le joueur est déjà dans un véhicule.
 
-Le seul fichier ajouté au jeu est `scripts/GtaLiveChaos.net.dll`. `Installer.ps1` sauvegarde une éventuelle ancienne version de ce fichier et vérifie les empreintes de navigation.
+Les raccourcis et les boutons de régie sont marqués TEST et exclus du classement. Ils ne modifient pas le curseur des dons réels. Chauffeurs et adversaires s’accumulent, y compris pendant un KO. Les chutes reçues pendant une chute sont regroupées. Les actions roquettes/KO supplémentaires sont conservées en réserve sur disque. Un événement envoyé à GTA ne déclenche pas aussi un jeu web.
 
-La file et le journal privés sont dans `%LOCALAPPDATA%/LiveStreamMetaverse/gta4/`. Ils ne sont pas publiés sur GitHub. La passerelle doit être active pour recevoir les dons; GitHub Pages seul ne les reçoit pas. Arrêter le mod par téléphone + L ou F10 restaure les protections et l’arme. Pour désinstaller, quitter GTA IV et retirer uniquement `GtaLiveChaos.net.dll`.
+Chaque adversaire porte le nom du donateur et son compteur de coups. Le compteur s’appuie sur les dégâts attribués à cet adversaire, ou le passage rapide de sa main contre le corps pendant un combat. Un chauffeur ne termine pas sa mission lorsque le joueur tombe pour une autre raison : il faut le contact de cette voiture en mouvement, puis une posture au sol confirmée.
 
-Le mod est réservé au mode histoire. Le code refuse le multijoueur.
+## Roquettes et physique
 
-## Affichage dans GTA
+Le bazooka est un objet du jeu attaché à la main. Son axe tridimensionnel détermine la direction des projectiles, y compris vers le sol; la caméra ne sert pas à viser. Le module crée les modèles de roquette du jeu, les propulse physiquement et déclenche une explosion Rocket à la collision ou à expiration. Il ne force aucune animation de tir et ne bloque pas les commandes du personnage pour tirer. Aucun modèle ni fichier de données GTA n’est inclus dans le paquet.
 
-En haut à gauche : les trois derniers dons et le top 3 cumulatif des donateurs. Chaque ligne indique le pseudonyme, la quantité, le nom du cadeau et sa valeur de jeu. Une annonce précise aussi l'effet déclenché. Les essais sont identifiés TEST et exclus du classement. L'historique local permet de retrouver le classement après un redémarrage; aucun donateur ni historique privé n'est inclus dans le paquet publié.
+## Affichage et GPS
 
-L'ivresse native reste active pendant tous les effets. Le mod ne force pas une animation rigide à une main; les réactions physiques restent gérées par GTA IV. Les animations peuvent allonger les cinq secondes nominales de tirs. Consulter `VALIDATION.md` pour les limites réellement testées.
+En haut à gauche : trois derniers dons, top 3 cumulatif, progression vers le repère et effets actifs. Une annonce au-dessus du centre indique le donateur, les points et l’action. Les voitures de don portent une étiquette rouge et le nom du donateur.
 
-Le HUD affiche aussi la progression vers le repère et le décompte des effets. Le point A est la position à l'activation, ou au placement d'un nouveau repère. Le pourcentage compare la distance horizontale restante à la distance initiale; il peut baisser si tu t'éloignes et atteint 100 % à moins de huit mètres. Il ne représente pas la longueur routière du GPS. Le GPS existant est seulement accompagné de cet indicateur, sans modification. Les chronomètres utilisent le temps de jeu, donc respectent ses pauses.
+Le point A est enregistré à l’activation ou au changement de repère. La progression compare la distance horizontale restante à la distance initiale et atteint 100 % à moins de huit mètres; ce n’est pas la longueur routière du GPS.
 
-`Build.ps1` recompile uniquement notre DLL avec le compilateur .NET de Windows et le ScriptHookDotNet déjà installé.
+Un moteur de rendu séparé affiche la route à pied uniquement pendant le mode live. Il lit les buffers GPS et les réglages existants sans les modifier. En véhicule, DiscreetRouteIV conserve son fonctionnement habituel. Désactiver le mode retire l’extension piétonne. Les chronomètres respectent les pauses du jeu.
 
-## Sources techniques
+## Installation, compilation et arrêt
 
-- API et signatures : https://github.com/HazardX/gta4_scripthookdotnet
+Fermer GTA puis exécuter `Installer.ps1`. Seuls deux fichiers propres à ce projet sont installés : `scripts/GtaLiveChaos.net.dll` et `GtaLiveFootRoute.Native.dll` à la racine du jeu. Les éventuelles anciennes versions de ces deux fichiers sont sauvegardées. Les empreintes des fichiers GPS sont vérifiées.
+
+`Build.ps1` compile la DLL C# x86 contre le ScriptHookDotNet existant. `BuildNative.cmd` compile le rendu piéton avec Visual Studio 2022 Build Tools et le SDK Windows. Les en-têtes du service D3D ScriptHook conservent leurs mentions d’origine.
+
+La file, le classement reconstitué et les journaux privés sont dans `%LOCALAPPDATA%/LiveStreamMetaverse/gta4/`. Ils ne sont pas publiés. La passerelle Node locale reste nécessaire : GitHub Pages seul ne reçoit pas les dons. F10 désactive le mode et nettoie ses objets; ne pas enregistrer une sauvegarde avec les objets de test en cours.
+
+Les résultats et limites des essais figurent dans `VALIDATION.md`.
+
+## Références techniques
+
+- API ScriptHookDotNet : https://github.com/HazardX/gta4_scripthookdotnet
 - Natives GTA IV : https://wiki.gtaconnected.com/Client/Natives/IV
-
-Les limitations ou résultats des essais sont consignés dans `VALIDATION.md`.
+- Référence historique de ragdoll contrôlable : Drink Anywhere, Will_I_Beard, https://www.gtagaming.com/drink-anywhere-v1-3-f21992.html

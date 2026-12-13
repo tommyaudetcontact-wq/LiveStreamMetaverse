@@ -1,20 +1,18 @@
 # Vérifications du 13 décembre 2026
 
-Configuration : GTA IV Complete Edition 1.2.0.59, ScriptHookDotNet 1.7.1.8 BETA et chargeur Complete Edition déjà présents.
+Configuration : GTA IV Complete Edition 1.2.0.59, ScriptHookDotNet 1.7.1.8 BETA et chargeur Complete Edition existants.
 
-- Compilation C# x86 réussie contre le chargeur existant.
-- Chargement simultané avec DiscreetRouteIV confirmé dans le jeu et son journal.
-- Empreintes SHA-256 identiques pour les deux DLL de navigation et son fichier INI.
-- F10 active/désactive; ivresse et chute avec récupération observées.
-- Voiture avec conducteur créée et dirigée vers le joueur. Les obstacles peuvent détourner sa trajectoire.
-- HUD des dons, quantité, valeur et effet affiché dans GTA. Derniers dons et top 3 reconstruits depuis la file locale; tests exclus du classement.
-- Six étoiles visibles; leur retrait lors de la désactivation est vérifié. Le délai complet de cinq minutes et une arrestation réelle restent à vérifier.
-- L'ancien appel `Ped.ShootAt` provoquait une erreur mémoire dans cette installation. Il est retiré. La tâche `TASK_SHOOT_AT_COORD` avec mode 3 déclenche de vraies explosions sans cette erreur.
-- Les tirs sont confirmés par consommation de munition; une animation/ragdoll peut retarder le tir. Le mod réessaie plutôt que de compter une roquette non tirée. La durée nominale est cinq secondes; elle peut augmenter si le moteur interrompt l'animation. Sécurité à vingt secondes.
-- Essai extérieur final : cinq consommations de roquette confirmées en environ neuf secondes, sans erreur mémoire. Cette cadence ne garantit donc pas cinq secondes pile.
-- HUD final observé dans le jeu : indication de repère absent, ivresse active et décompte de la voiture. La poursuite passe ensuite à trente secondes à la demande du joueur. Un trajet avec repère actif reste à vérifier.
-- Aucune animation personnalisée à une main n'est fournie. L'ivresse native reste active pendant le lance-roquettes. La pose et les réactions Euphoria restent celles du moteur.
-- Détection par numéro de téléphone indisponible dans ce chargeur Complete Edition. Téléphone + L est prévu; F10 reste le raccourci de secours vérifié.
-- Les dons réels TikTok/Facebook n'ont pas encore été reçus pendant cette validation. TikFinity et la session Streamlabs doivent être connectés dans la régie.
+- Compilation C# x86 réussie; DLL installée et chargée avec les deux scripts GPS.
+- Démarche saoule Euphoria contrôlable confirmée par le joueur. Caméra saoule désactivée et accroupissement bloqué tant que le mode est actif.
+- F10 et raccourcis Ctrl testés. Projection arrière et chute avec récupération observées.
+- Adversaire de test : journal des trois coups 1/3, 2/3, 3/3 confirmé. Détection par dégâts attribués ou mouvement de main au contact pendant un combat; cette approximation reste à surveiller pour les coups bloqués par le décor.
+- Chauffeurs cumulables : contact réel enregistré à 22:26:13, puis posture au sol confirmée à 22:26:14 dans le journal. Une chute indépendante ne suffit plus. Le critère repose sur le contact de leur propre voiture en mouvement suivi de la posture au sol.
+- Cinq projectiles physiques à une seconde d'intervalle et explosions enregistrés. Leur axe 3D provient du bazooka attaché à la main, avec directions vers le haut et vers le bas observées; aucune pose de tir normale imposée.
+- KO : affichage initial 2:00, cinq chauffeurs et six étoiles observés. Les premières roquettes sont espacées de quinze secondes dans le journal. Configuration : huit tirs et fin à 120 secondes de jeu.
+- HUD : dons, points, annonce supérieure, classement, progression vers un repère et compteurs observés. Tests exclus du classement.
+- Route verte visible à pied pendant le mode et retirée à sa désactivation. Extension indépendante; les fichiers de DiscreetRouteIV sont inchangés.
+- Une arrestation réelle n'a pas été provoquée pour valider la protection anti-arrestation.
+- TikFinity connecté à la passerelle locale; aucun don réel TikTok/Facebook reçu pendant ces essais. Facebook exige une clé Socket Streamlabs saisie par l'utilisateur.
+- Les anciens appels de tir et de projection écran natifs qui provoquaient des erreurs mémoire ont été retirés. Les étiquettes utilisent une projection calculée et mise en cache.
 
-Les essais n'enregistrent pas de sauvegarde de jeu. Aucun chargeur ni fichier GPS n'est remplacé.
+Les essais ne créent aucune sauvegarde GTA. Le paquet contient uniquement les deux DLL du projet, leurs sources et leurs scripts de compilation/installation; aucun chargeur ni modèle GTA.

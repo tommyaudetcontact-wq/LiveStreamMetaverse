@@ -66,7 +66,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method!=='POST'){reply(res,405,{error:'Méthode non autorisée'});return}
   if(!String(req.headers['content-type']).startsWith('application/json')){reply(res,415,{error:'JSON requis'});return}
   try{const data=await body(req);
-   if(url.pathname==='/api/gta/test'){if(!gtaLive.status().active){reply(res,409,{error:'Active le mod dans GTA IV avant le test.'});return}const cents=Number(data.cents);if(!Number.isSafeInteger(cents)||cents<1||cents>100000){reply(res,400,{error:'Montant invalide'});return}const result=gtaLive.enqueue({id:'gta-test:'+require('node:crypto').randomUUID(),name:'Test régie',value:cents,unit:'cents'},true);reply(res,200,{ok:true,kind:result.kind});return}
+   if(url.pathname==='/api/gta/test'){if(!gtaLive.status().active){reply(res,409,{error:'Active le mod dans GTA IV avant le test.'});return}const cents=Number(data.points??data.cents);if(!Number.isSafeInteger(cents)||cents<1||cents>100000){reply(res,400,{error:'Montant invalide'});return}const result=gtaLive.enqueue({id:'gta-test:'+require('node:crypto').randomUUID(),name:'Test régie',value:cents,unit:'points'},true);reply(res,200,{ok:true,kind:result.kind});return}
    if(url.pathname==='/api/tiktok/connect'){connectTikTok(data).catch(()=>state('tiktok','error','Connecteur TikTok indisponible.'));reply(res,202,{ok:true});return}
    if(url.pathname==='/api/tiktok/disconnect'){await stopTikTok();reply(res,200,{ok:true});return}
    if(url.pathname==='/api/facebook/connect'){connectFacebook(data.token);reply(res,202,{ok:true});return}

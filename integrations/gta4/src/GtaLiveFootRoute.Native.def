@@ -1,0 +1,8 @@
+LIBRARY GtaLiveFootRoute.Native
+EXPORTS
+ RouteRenderStart
+ RouteWorldBegin
+ RouteWorldSubmit
+ RouteWorldEnd
+ RouteWorldClear
+ RouteBeamSettings
