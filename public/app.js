@@ -377,6 +377,7 @@ $('mode').addEventListener('change',()=>{document.querySelector('.mouse').textCo
 
 window.hoopReceiveLiveGift=event=>{
  if(!event||!['tiktok','facebook'].includes(event.platform)||!Number.isFinite(event.value)||event.value<=0||typeof event.name!=='string')return true;
+ if(event.target==='gta4'){creditDonor(event.id||'live-'+event.sequence,event.name,event.value,!!event.isTest);toast(event.name+' · don envoyé à GTA IV');return true;}
  if(mode==='comic')return gift('rose',event.name,event);
  if(mode==='pool'&&pool.full||gifts.filter(b=>b.gift.state!=='flying').length>=(mode==='pool'?200:30))return false;
  const type=event.icon==='🌹'?'rose':event.icon==='💖'?'heart':'star';

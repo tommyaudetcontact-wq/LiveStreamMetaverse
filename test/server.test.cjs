@@ -8,6 +8,9 @@ test('Hosted hub pairing, CORS, donation events and private server files',async(
   const origin='https://tommyaudetcontact-wq.github.io';
   assert.equal((await request('/api/status')).status,200);
   assert.equal((await request('/api/status',{headers:{origin}})).status,403);
+  assert.equal((await request('/api/gta/status',{headers:{origin}})).status,403);
+  assert.equal((await request('/api/gta/status')).status,200);
+  assert.equal((await request('/integrations/gta4/src/GtaLiveChaos.cs')).status,404);
   const paired=await request('/api/pair'),token=JSON.parse(paired.body).token;assert.match(token,/^[a-f0-9]{64}$/);
   const headers={origin,'x-live-token':token};
   const hosted=await request('/api/status',{headers});assert.equal(hosted.status,200);assert.equal(hosted.headers['access-control-allow-origin'],origin);

@@ -2,12 +2,13 @@ const {createBridgeAuth}=require('./bridge-auth.cjs');const bridgeAuth=createBri
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {normalizeTikTok,normalizeFacebook,normalizeComment,createDeduper}=require('./live-events.cjs');
 const bridgeId=require('node:crypto').randomUUID();
+const gtaLive=require('./gta-live.cjs').createGtaLive();
 const ROOT=path.join(__dirname,'public'),PORT=Number(process.env.PORT)||8765,clients=new Set(),history=[],accept=createDeduper();
 let serial=Date.now()*1000,tiktok=null,tikfinity=null,streamlabs=null,tkGeneration=0,fbGeneration=0;
 const states={tiktok:{status:'disconnected',message:'TikTok non connecté',username:'flamingo_jon'},facebook:{status:'disconnected',message:'Streamlabs non connecté'}};
 function state(source,status,message,extra={}){states[source]={...states[source],...extra,status,message};broadcast('status',states)}
 function broadcast(type,data,id){const wire=`${id?'id: '+id+'\n':''}event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;for(const res of clients)res.write(wire)}
-function publish(gift){if(!gift||!accept(gift.id))return;const entry={...gift,sequence:++serial,receivedAt:Date.now()};history.push(entry);if(history.length>5000)history.shift();broadcast('gift',entry,entry.sequence)}
+function publish(gift){if(!gift||!accept(gift.id))return;const entry={...gift,sequence:++serial,receivedAt:Date.now()};try{if(gtaLive.enqueue(entry))entry.target='gta4';}catch(e){console.error('GTA queue:',e.message);}history.push(entry);if(history.length>5000)history.shift();broadcast('gift',entry,entry.sequence)}
 function publishComment(input){const comment=normalizeComment(input);if(!comment||!accept(comment.id))return;const entry={...comment,eventType:'comment',sequence:++serial,receivedAt:Date.now()};history.push(entry);if(history.length>5000)history.shift();broadcast('comment',entry,entry.sequence)}
 async function stopTikTok(){tkGeneration++;const old=tiktok;tiktok=null;if(old){try{await old.disconnect()}catch{}}if(tikfinity){tikfinity.onclose=null;tikfinity.close();tikfinity=null}state('tiktok','disconnected','TikTok non connecté')}
 async function connectTikTok(config){
@@ -53,6 +54,7 @@ const server=http.createServer(async(req,res)=>{
  if(!bridgeAuth.authorized(req)){reply(res,403,{error:'Relie cette page à la passerelle locale.'});return}
  const url=new URL(req.url,'http://localhost:'+PORT);
  if(url.pathname==='/api/pair'){if(trustedRemote){reply(res,403,{error:'Ouvre la passerelle locale pour relier la régie.'});return}reply(res,200,{token:bridgeAuth.token});return}
+ if(url.pathname==='/api/gta/status'){reply(res,200,gtaLive.status());return}
  if(url.pathname==='/api/status'){reply(res,200,{states,sequence:serial,bridgeId});return}
  if(url.pathname==='/api/events'&&req.method==='GET'){
   res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive'});res.write('retry: 1500\n\nevent: bridge\ndata: '+JSON.stringify({bridgeId})+'\n\nevent: status\ndata: '+JSON.stringify(states)+'\n\n');clients.add(res);
@@ -64,6 +66,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method!=='POST'){reply(res,405,{error:'Méthode non autorisée'});return}
   if(!String(req.headers['content-type']).startsWith('application/json')){reply(res,415,{error:'JSON requis'});return}
   try{const data=await body(req);
+   if(url.pathname==='/api/gta/test'){if(!gtaLive.status().active){reply(res,409,{error:'Active le mod dans GTA IV avant le test.'});return}const cents=Number(data.cents);if(!Number.isSafeInteger(cents)||cents<1||cents>100000){reply(res,400,{error:'Montant invalide'});return}const result=gtaLive.enqueue({id:'gta-test:'+require('node:crypto').randomUUID(),name:'Test régie',value:cents,unit:'cents'},true);reply(res,200,{ok:true,kind:result.kind});return}
    if(url.pathname==='/api/tiktok/connect'){connectTikTok(data).catch(()=>state('tiktok','error','Connecteur TikTok indisponible.'));reply(res,202,{ok:true});return}
    if(url.pathname==='/api/tiktok/disconnect'){await stopTikTok();reply(res,200,{ok:true});return}
    if(url.pathname==='/api/facebook/connect'){connectFacebook(data.token);reply(res,202,{ok:true});return}

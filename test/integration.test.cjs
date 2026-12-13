@@ -121,6 +121,10 @@ for(let i=0;i<50;i++)physics(0);if(blocks.length>=structureCount&&!blocks.some(b
 mode='basket';clear();updateLevel(deadline+10000);if(level!==1||nextLevelAt||Composite.allConstraints(engine.world).length)throw Error('Mode reset retained level timer or joints');
 // Normalized LIVE events become game gifts; connector tests cannot alter the reward ranking.
 resetRanking();clear();const liveEvent={id:'facebook:1',platform:'facebook',name:'Donatrice',giftName:'Étoiles Facebook',quantity:100,value:100,unit:'stars',icon:'⭐',isTest:true};
+const beforeGta=gifts.length;
+window.hoopReceiveLiveGift({...liveEvent,id:'gta-exclusive',name:'Joueur GTA',target:'gta4',isTest:false});
+window.hoopReceiveLiveGift({...liveEvent,id:'gta-exclusive',name:'Joueur GTA',target:'gta4',isTest:false});
+if(gifts.length!==beforeGta||topDonors()[0]?.value!==100)throw Error('GTA gifts duplicated or leaked into web game');resetRanking();
 if(!window.hoopReceiveLiveGift(liveEvent))throw Error('Live event refused');
 const liveBall=gifts[0];if(liveBall.gift.name!=='Donatrice'||liveBall.gift.value!==100||liveBall.gift.live.quantity!==100)throw Error('Live donor metadata lost');
 Body.setPosition(liveBall,{x:485,y:329});Body.setVelocity(liveBall,{x:0,y:5});liveBall.gift.launched=true;physics(0);if(topBasketNames().length)throw Error('Connector test polluted ranking');
