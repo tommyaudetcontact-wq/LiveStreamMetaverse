@@ -68,3 +68,5 @@ Les résultats et limites des essais figurent dans `VALIDATION.md`.
 - Référence historique de ragdoll contrôlable : Drink Anywhere, Will_I_Beard, https://www.gtagaming.com/drink-anywhere-v1-3-f21992.html
 
 **Ctrl+8** : remettre la police à zéro immédiatement, même pendant un KO. Les autres effets continuent. Le panneau supérieur gauche est compacté de 14 %.
+
+**Ctrl+9** : remettre le matin à 09:00 et la météo ensoleillée, puis laisser le cycle jour/nuit continuer.
