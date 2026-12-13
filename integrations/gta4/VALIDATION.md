@@ -1,4 +1,4 @@
-# Vérifications du 13 décembre 2026
+﻿# Vérifications du 13 décembre 2026
 
 Configuration : GTA IV Complete Edition 1.2.0.59, ScriptHookDotNet 1.7.1.8 BETA et chargeur Complete Edition existants.
 
@@ -29,3 +29,9 @@ Les essais ne créent aucune sauvegarde GTA. Le paquet contient uniquement les d
 - Chauffeurs et frappeurs : invincibilité, protection contre les balles, exclusion des cibles de la police et maintien des tâches configurés. Voitures protégées contre les balles. Cela ne garantit pas que tous les obstacles physiques de la carte soient franchissables.
 - Validation finale : trois contacts 1/3, 2/3, 3/3, chacun suivi de « Limp knockdown applied », à 22:49:13, 22:49:18 et 22:49:26 UTC. Le compteur ne progresse pas pour les animations qui ratent le corps.
 - Version finale chargée à 22:48:50 UTC; Ctrl+8 et panneau compact vérifiés ensuite dans cette version.
+
+## 2026-12-13 — caméra et file de chutes
+- Compilation x86 réussie, DLL installée et rechargée dans GTA IV.
+- Ctrl+0 : vue éloignée observée; second appui : message caméra normale et retour au cadrage GTA, sans erreur. La caméra est réutilisée pour contourner un défaut de Camera.Delete dans ScriptHookDotNet.
+- Deux chutes de test conservées lors du rechargement, appliquées séparément après confirmation de la posture saoule debout : 23:51:34 et 23:51:37 UTC; réserve finale zéro.
+- Collision caméra avec le décor non implémentée; tester les rues étroites avant usage prolongé.

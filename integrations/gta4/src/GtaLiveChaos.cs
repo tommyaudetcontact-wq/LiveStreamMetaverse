@@ -19,17 +19,20 @@ public sealed class GtaLiveChaos : Script {
  readonly JavaScriptSerializer json=new JavaScriptSerializer();
  readonly Queue<Command> waiting=new Queue<Command>();
  readonly Queue<Command> rocketReserve=new Queue<Command>();
+ readonly Queue<Command> fallQueue=new Queue<Command>(); Command startingFall; int drunkStableSince;
  readonly List<Brawler> brawlers=new List<Brawler>();
  readonly List<AttackCar> cars=new List<AttackCar>();
  readonly List<RocketShot> rocketShots=new List<RocketShot>();
  readonly GTA.Font hudFont=new GTA.Font("Arial",.017f,FontScaling.ScreenUnits,true,false);
  readonly GTA.Font legendFont=new GTA.Font("Arial",.031f,FontScaling.ScreenUnits,true,false);
  readonly GTA.Font legendSmallFont=new GTA.Font("Arial",.018f,FontScaling.ScreenUnits,true,false);
- readonly string[] legendTitles={"1–4 : CHUTE","5–9 : FRAPPEUR","10–99 : CHAUFFARD","100–499 : 5 ROQUETTES","500+ : KO TOTAL · 2 MIN"};
- readonly string[] legendDetails={"Projection vers l’arrière","3 coups qui te font tomber","Il te poursuit jusqu’à te renverser","Une roquette par seconde","Police max · 5 autos · roquette / 15 s"};
+ readonly GTA.Font legendBodyFont=new GTA.Font("Arial",.021f,FontScaling.ScreenUnits,true,false);
+ readonly string[] legendTitles={"1–4 POINTS","5–9 POINTS","10–99 POINTS","100–499 POINTS","500+ POINTS"};
+ readonly string[] legendDetails={"Fait tomber le joueur.","Fait apparaître quelqu’un\nqui cogne le joueur 3 fois.","Fait apparaître une auto\nqui fonce sur le joueur.","Fait tirer 5 roquettes\nau joueur.","Déclenche 2 min de chaos :\npolice, autos et roquettes."};
  readonly List<Command> recent=new List<Command>();
  readonly Dictionary<string,int> totals=new Dictionary<string,int>();
  long hudSerial; string announcement=""; int announcementUntil;
+ Camera distantCamera,parkedCamera; float cameraYaw,cameraPitch; int cameraAt;
  bool active; long cursor; int pollAt,statusAt,drunkAt,busyUntil,rocketsLeft,nextRocket,rocketEnd,wantedUntil;
  Weapon previousWeapon; int previousRocketAmmo,previousWanted,rocketTimeout,chaosUntil,rocketInterval=1000; bool restoringRocket; GTA.Object launcherProp;
  bool hasRoute; Vector3 routeTarget; float routeStartDistance,routeDistance,routePercent; int routeAt,fallUntil;
@@ -43,15 +46,17 @@ public sealed class GtaLiveChaos : Script {
   Directory.CreateDirectory(folder);json.MaxJsonLength=4000000;Interval=30;
   try{long.TryParse(File.ReadAllText(Path.Combine(folder,"cursor.txt")),out cursor);}catch{}
   try{Envelope saved=json.Deserialize<Envelope>(File.ReadAllText(Path.Combine(folder,"pending-rockets.json")));if(saved!=null&&saved.commands!=null)foreach(Command c in saved.commands)if(c.kind=="rockets"||c.kind=="chaos")rocketReserve.Enqueue(c);}catch{}
+  try{Envelope saved=json.Deserialize<Envelope>(File.ReadAllText(Path.Combine(folder,"pending-fall.json")));if(saved!=null&&saved.commands!=null)foreach(Command c in saved.commands)if(c.kind=="fall")fallQueue.Enqueue(c);}catch{}
   BindPhoneNumber("5485550100",new PhoneDialDelegate(Toggle));
   Tick+=Update;KeyDown+=Key;PerFrameDrawing+=Draw;
   Log("Loaded; phone + L / F10; cursor="+cursor);WriteStatus();
  }
  void Log(string text){try{File.AppendAllText(Path.Combine(folder,"mod.log"),DateTime.UtcNow.ToString("s")+" "+text+Environment.NewLine);}catch{}}
  void Atomic(string file,string text){string path=Path.Combine(folder,file),temp=path+".mod-tmp";File.WriteAllText(temp,text);if(File.Exists(path))File.Replace(temp,path,null);else File.Move(temp,path);}
- void WriteStatus(){try{float enemyDistance=-1;foreach(Brawler b in brawlers)if(b.ped!=null&&b.ped.Exists()){float d=Horizontal(b.ped.Position,Player.Character.Position);if(enemyDistance<0||d<enemyDistance)enemyDistance=d;}Atomic("status.json",json.Serialize(new { active=active,heartbeat=(long)(DateTime.UtcNow-new DateTime(1970,1,1)).TotalMilliseconds,cursor=cursor,message=last,waiting=waiting.Count,rockets=rocketsLeft,wantedRemainingMs=Math.Max(0,wantedUntil-Game.GameTime),chaosRemainingMs=Math.Max(0,chaosUntil-Game.GameTime),activeCars=cars.Count,activeBrawlers=brawlers.Count,enemyDistance=enemyDistance,health=active?Player.Character.Health:0,headHeight=active?HeadHeight(Player.Character):0,weather=active?World.Weather.ToString():"",projectiles=rocketShots.Count }));}catch(Exception ex){Log("Status: "+ex.Message);}}
+ void WriteStatus(){try{float enemyDistance=-1;foreach(Brawler b in brawlers)if(b.ped!=null&&b.ped.Exists()){float d=Horizontal(b.ped.Position,Player.Character.Position);if(enemyDistance<0||d<enemyDistance)enemyDistance=d;}Atomic("status.json",json.Serialize(new { active=active,heartbeat=(long)(DateTime.UtcNow-new DateTime(1970,1,1)).TotalMilliseconds,cursor=cursor,message=last,waiting=waiting.Count,rockets=rocketsLeft,wantedRemainingMs=Math.Max(0,wantedUntil-Game.GameTime),chaosRemainingMs=Math.Max(0,chaosUntil-Game.GameTime),pendingFalls=fallQueue.Count,drunkReady=ReadyForFall(Game.GameTime),activeCars=cars.Count,activeBrawlers=brawlers.Count,enemyDistance=enemyDistance,health=active?Player.Character.Health:0,headHeight=active?HeadHeight(Player.Character):0,weather=active?World.Weather.ToString():"",projectiles=rocketShots.Count }));}catch(Exception ex){Log("Status: "+ex.Message);}}
  void Key(object sender,GTA.KeyEventArgs e){
   if(e.Control){
+   if(e.Key==Keys.D0&&!Game.isMultiplayer){ToggleDistantCamera();return;}
    if(e.Key==Keys.D9&&!Game.isMultiplayer){World.CurrentDayTime=new TimeSpan(9,0,0);World.Weather=Weather.ExtraSunny;weatherAt=Game.GameTime+5000;last="Matin ensoleillé · 09:00 · Ctrl+9";Game.DisplayText(last,3000);Log(last);WriteStatus();return;}
    if(e.Key==Keys.D8&&!Game.isMultiplayer){wantedUntil=0;previousWanted=0;Player.WantedLevel=0;Function.Call("CLEAR_WANTED_LEVEL",Player);Function.Call("APPLY_WANTED_LEVEL_CHANGE_NOW",Player);last="Police remise à zéro · Ctrl+8";Game.DisplayText(last,3000);Log(last);WriteStatus();return;}
    int tier=e.Key==Keys.D1?1:e.Key==Keys.D2?2:e.Key==Keys.D3?3:e.Key==Keys.D4?4:e.Key==Keys.D5?5:0;
@@ -62,10 +67,25 @@ public sealed class GtaLiveChaos : Script {
  }
  void Toggle(){
   if(Game.isMultiplayer){Game.DisplayText("Metaverse : mode histoire seulement.",3000);return;}
-  active=!active;IsActive=active;if(active){hasRoute=false;routeAt=0;previousWeather=World.Weather;previousHealth=Player.Character.Health;World.Weather=Weather.ExtraSunny;weatherAt=Game.GameTime+5000;Player.Character.Health=10000;}last=active?"LIVE ACTIF · saoul et invincible":"LIVE DÉSACTIVÉ";
-  if(!active){RestoreRocket();CleanupRocketShots(true);knockAt=0;fallUntil=0;chaosUntil=0;Ped p=Player.Character;if(p!=null&&p.Exists()){p.Invincible=false;p.MakeProofTo(false,false,false,false,false);p.CanBeDraggedOutOfVehicle=true;Function.Call("SET_PED_IS_DRUNK",p,false);Function.Call("SWITCH_PED_TO_ANIMATED",p,true);Function.Call("SET_PLAYER_INVINCIBLE",Player,false);}Player.CanControlRagdoll=false;Function.Call("SET_PLAYER_DISABLE_CROUCH",Player,false);Function.Call("SET_CHAR_ALLOWED_TO_DUCK",Player.Character,true);SetFootGps(false);if(wantedUntil>0){Player.WantedLevel=previousWanted;wantedUntil=0;}CleanupCars(true);UpdateBrawlers(true);}
+  active=!active;IsActive=active;if(active){drunkStableSince=0;hasRoute=false;routeAt=0;previousWeather=World.Weather;previousHealth=Player.Character.Health;World.Weather=Weather.ExtraSunny;weatherAt=Game.GameTime+5000;Player.Character.Health=10000;}last=active?"LIVE ACTIF · saoul et invincible":"LIVE DÉSACTIVÉ";
+  if(!active){CloseDistantCamera();startingFall=null;RestoreRocket();CleanupRocketShots(true);knockAt=0;fallUntil=0;chaosUntil=0;Ped p=Player.Character;if(p!=null&&p.Exists()){p.Invincible=false;p.MakeProofTo(false,false,false,false,false);p.CanBeDraggedOutOfVehicle=true;Function.Call("SET_PED_IS_DRUNK",p,false);Function.Call("SWITCH_PED_TO_ANIMATED",p,true);Function.Call("SET_PLAYER_INVINCIBLE",Player,false);}Player.CanControlRagdoll=false;Function.Call("SET_PLAYER_DISABLE_CROUCH",Player,false);Function.Call("SET_CHAR_ALLOWED_TO_DUCK",Player.Character,true);SetFootGps(false);if(wantedUntil>0){Player.WantedLevel=previousWanted;wantedUntil=0;}CleanupCars(true);UpdateBrawlers(true);}
   if(!active){Player.MaxHealth=Math.Max(100,previousHealth);Player.Character.MaxHealth=Math.Max(100,previousHealth);World.Weather=previousWeather;Function.Call("SET_CHAR_SUFFERS_CRITICAL_HITS",Player.Character,true);Player.Character.Health=Math.Max(100,previousHealth);}
   WriteStatus();Game.DisplayText(last,3000);Log(last);
+ }
+ void CloseDistantCamera(){if(distantCamera==null)return;try{distantCamera.Deactivate();parkedCamera=distantCamera;}finally{distantCamera=null;}Log("Normal gameplay camera restored");}
+ void ToggleDistantCamera(){
+  if(distantCamera!=null){CloseDistantCamera();Game.DisplayText("Caméra normale · Ctrl+0",2500);return;}
+  Vector3 direction=Unit(Game.DefaultCamera.Direction);cameraYaw=(float)Math.Atan2(direction.Y,direction.X);cameraPitch=.22f;
+  distantCamera=parkedCamera??new Camera();parkedCamera=null;distantCamera.FOV=60;cameraAt=0;UpdateDistantCamera(Game.GameTime);distantCamera.Activate();
+  Game.DisplayText("Caméra éloignée · Ctrl+0 pour revenir",3000);Log("Distant follow camera enabled");
+ }
+ void UpdateDistantCamera(int now){
+  if(distantCamera==null)return;Ped p=Player.Character;if(p==null||!p.Exists())return;
+  float dt=cameraAt==0?1:Math.Min(.1f,Math.Max(.001f,(now-cameraAt)/1000f));bool first=cameraAt==0;cameraAt=now;
+  Point movement=Game.Mouse.MovementPixel;cameraYaw-=movement.X*.0025f;cameraPitch=Math.Max(-.15f,Math.Min(.8f,cameraPitch+movement.Y*.002f));
+  Vector3 target=p.Position+new Vector3(0,0,1.0f);float distance=11f;
+  Vector3 offset=new Vector3(-(float)Math.Cos(cameraYaw)*(float)Math.Cos(cameraPitch)*distance,-(float)Math.Sin(cameraYaw)*(float)Math.Cos(cameraPitch)*distance,(float)Math.Sin(cameraPitch)*distance);
+  Vector3 desired=target+offset;float blend=first?1:1-(float)Math.Exp(-10*dt);distantCamera.Position=distantCamera.Position+(desired-distantCamera.Position)*blend;distantCamera.LookAt(target);
  }
  void Poll(){
   try{string path=Path.Combine(folder,"commands.json");if(!File.Exists(path))return;Envelope list=json.Deserialize<Envelope>(File.ReadAllText(path));if(list==null||list.commands==null)return;
@@ -79,6 +99,7 @@ public sealed class GtaLiveChaos : Script {
   try{
    int now=Game.GameTime;
    if(now>=statusAt){statusAt=now+1000;WriteStatus();}
+   UpdateDistantCamera(now);
    if(!active||Game.isMultiplayer)return;
    Ped p=Player.Character;if(p==null||!p.Exists()||!p.isAlive)return;
    // Bullet damage events must reach Euphoria. Maintain a large health reserve instead
@@ -88,7 +109,7 @@ public sealed class GtaLiveChaos : Script {
    UpdateBulletImpact(p,now);Player.MaxHealth=10000;p.MaxHealth=10000;p.Health=10000;
    if(now>=weatherAt){weatherAt=now+5000;World.Weather=Weather.ExtraSunny;}
    Function.Call("SET_PLAYER_DISABLE_CROUCH",Player,true);Function.Call("SET_CHAR_ALLOWED_TO_DUCK",p,false);if(Function.Call<bool>("IS_CHAR_DUCKING",p))Function.Call("SET_CHAR_DUCKING",p,false);
-   if(knockAt>0&&now>=knockAt){knockAt=0;p.PreventRagdoll=false;Function.Call("SWITCH_PED_TO_RAGDOLL",p,1000,knockDuration,0,1,1,0);p.ApplyForce(knockPush,new Vector3(1,0,0));Log("Limp knockdown applied");}
+   if(knockAt>0&&now>=knockAt){knockAt=0;p.PreventRagdoll=false;Function.Call("SWITCH_PED_TO_RAGDOLL",p,1000,knockDuration,0,1,1,0);p.ApplyForce(knockPush,new Vector3(1,0,0));Log("Limp knockdown applied");if(startingFall!=null){Command applied=startingFall;startingFall=null;fallQueue.Dequeue();SaveFallQueue();Log("Queued fall applied #"+applied.seq+"; remaining="+fallQueue.Count);}}
    UpdateRecovery(p,now);
    if(now>=drunkAt){drunkAt=now+500;Function.Call("SET_PED_IS_DRUNK",p,true);Game.DefaultCamera.DrunkEffectIntensity=0;Function.Call("SET_PED_MOTION_BLUR",p,false);Player.CanControlRagdoll=now>=fallUntil;
     // Type 2 is the game's controllable, upright Euphoria balance, not a limp fall.
@@ -111,6 +132,9 @@ public sealed class GtaLiveChaos : Script {
    CleanupRocketShots(false);
    if(chaosUntil>0&&now>=chaosUntil){chaosUntil=0;last="KO total termine";}
    CleanupCars(false);UpdateBrawlers(false);UpdateCarLabels();wasUpright=HeadHeight(p)>.45f&&now>=fallUntil&&!p.isGettingUp;
+   bool balanced=p.isRagdoll&&!p.isGettingUp&&!p.isInVehicle()&&HeadHeight(p)>.45f&&now>=fallUntil&&now>=drunkResumeAt&&knockAt==0;
+   if(!balanced)drunkStableSince=0;else if(drunkStableSince==0)drunkStableSince=now;
+   if(fallQueue.Count>0&&startingFall==null&&ReadyForFall(now)){startingFall=fallQueue.Peek();KnockDown(p,1700);last=Clean(startingFall.name,24)+" · chute !";announcement=(startingFall.test?"TEST · ":"")+Clean(startingFall.name,24)+" · "+Money(startingFall.cents)+" · fait tomber le joueur";announcementUntil=now+6000;Log("Standing drunk confirmed; starting queued fall #"+startingFall.seq+"; queued="+fallQueue.Count);}
    if(now>=pollAt){pollAt=now+250;RefreshHudAndQueue();}
    if(!restoringRocket&&rocketReserve.Count>0){Command next=rocketReserve.Peek();Execute(next,p,now);rocketReserve.Dequeue();SaveRocketReserve();}
    if(waiting.Count==0)return;
@@ -122,7 +146,7 @@ public sealed class GtaLiveChaos : Script {
   if((c.kind=="rockets"||c.kind=="chaos")&&restoringRocket){if(c.seq>0)foreach(Command old in rocketReserve)if(old.seq==c.seq)return;rocketReserve.Enqueue(c);SaveRocketReserve();last=Clean(c.name,24)+" · roquettes/KO en réserve";return;}
   if(c.kind=="chaos"&&p.isInVehicle())throw new InvalidOperationException("Chaos en attente : descends du véhicule");
   string name=(c.name??"Anonyme").Replace("~","");if(name.Length>32)name=name.Substring(0,32);
-  if(c.kind=="fall"){if(now<fallUntil||knockAt>0||p.isGettingUp){Log("Fall coalesced; no additional knockdown");last=name+" · chute déjà en cours";}else{KnockDown(p,3000);busyUntil=now+4500;last=name+" · chute !";}}
+  if(c.kind=="fall"){bool duplicate=false;if(c.seq>0)foreach(Command queued in fallQueue)if(queued.seq==c.seq){duplicate=true;break;}if(!duplicate){fallQueue.Enqueue(c);SaveFallQueue();Log("Fall queued #"+c.seq+"; count="+fallQueue.Count);}last=name+" · chute en file · attend le retour debout et saoul";}
   if(c.kind=="brawler"){Vector3 spawn=p.GetOffsetPosition(new Vector3((brawlers.Count%3-1)*2.5f,6+brawlers.Count%4,0));Ped attacker=World.CreatePed(new Model("M_Y_GJAM_LO_01"),spawn);if(attacker==null||!attacker.Exists())throw new Exception("Chargement du personnage en attente");attacker.Invincible=true;Function.Call("SET_CHAR_SUFFERS_CRITICAL_HITS",attacker,false);attacker.MakeProofTo(true,true,true,true,true);attacker.BlockPermanentEvents=true;Function.Call("SET_CHAR_WANTED_BY_POLICE",attacker,false);Function.Call("SET_CHAR_NEVER_TARGETTED",attacker,true);Function.Call("SET_CHAR_KEEP_TASK",attacker,true);Function.Call("REMOVE_ALL_CHAR_WEAPONS",attacker);Function.Call("SET_CHAR_AS_ENEMY",attacker,true);attacker.ChangeRelationship(p.RelationshipGroup,Relationship.Hate);Function.Call("SET_CHAR_WILL_USE_COVER",attacker,false);Function.Call("SET_CHAR_WILL_USE_CARS_IN_COMBAT",attacker,false);Function.Call("SET_CHAR_WILL_COWER_INSTEAD_OF_FLEEING",attacker,false);Function.Call("SET_CHAR_MOVE_ANIM_SPEED_MULTIPLIER",attacker,1.35f);Function.Call("SET_CHAR_MAX_MOVE_BLEND_RATIO",attacker,3.0f);brawlers.Add(new Brawler{ped=attacker,gift=c,hits=c.hitsDone,sampleAt=now,left=attacker.GetBonePosition(Bone.LeftHand),right=attacker.GetBonePosition(Bone.RightHand),lastHitAt=now-3000});last=name+" · personnage : trois coups !";}
   if(c.kind=="car"){
    if(p.isInVehicle()){last="Voiture en attente : descends du véhicule";throw new InvalidOperationException(last);}
@@ -154,6 +178,8 @@ public sealed class GtaLiveChaos : Script {
  static string Clean(string value,int max){string s=(value??"").Replace("~","").Replace("\r"," ").Replace("\n"," ");return s.Length>max?s.Substring(0,max-1)+"…":s;}
  static string Money(int cents){return cents+" points";}
  void SaveRocketReserve(){Atomic("pending-rockets.json",json.Serialize(new Envelope{commands=rocketReserve.ToArray()}));}
+ bool ReadyForFall(int now){return drunkStableSince>0&&now-drunkStableSince>=500&&now>=fallUntil&&now>=drunkResumeAt&&knockAt==0;}
+ void SaveFallQueue(){Atomic("pending-fall.json",json.Serialize(new Envelope{commands=fallQueue.ToArray()}));}
  static float NearSegment(Vector3 a,Vector3 b,Vector3 point){Vector3 ab=b-a;float n=Dot(ab,ab),t=n>.00001f?Math.Max(0,Math.Min(1,Dot(point-a,ab)/n)):0;return (point-new Vector3(a.X+ab.X*t,a.Y+ab.Y*t,a.Z+ab.Z*t)).Length();}
  void UpdateBrawlers(bool all){
   int now=Game.GameTime;Ped player=Player.Character;Vector3 head=new Vector3(0,0,0),body=head;if(!all&&brawlers.Count>0){head=player.GetBonePosition(Bone.Head);body=player.GetBonePosition(Bone.Spine2);}
@@ -192,7 +218,7 @@ public sealed class GtaLiveChaos : Script {
  }
  static string GiftLine(Command c){return (c.test?"TEST · ":"")+Clean(c.name??"Anonyme",20)+" · "+Math.Max(1,c.quantity)+"x "+Clean(c.giftName??"Don",20)+" · "+Money(c.cents);}
  void SetFootGps(bool enabled){if(footGps==enabled)return;Function.Call("SET_IGNORE_NO_GPS_FLAG",enabled);Function.Call("SET_GPS_TEST_IN_3D_FLAG",enabled);footGps=enabled;Log("On-foot GPS native flags="+enabled);}
- void KnockDown(Ped p,int duration){duration=Math.Min(duration,1700);Player.CanControlRagdoll=false;Function.Call("CREATE_NM_MESSAGE",true,0);Function.Call("SEND_NM_MESSAGE",p);Function.Call("SWITCH_PED_TO_ANIMATED",p,true);knockPush=p.GetOffsetPosition(new Vector3(0,-1.8f,.1f))-p.Position;fallUntil=Game.GameTime+duration;knockDuration=duration;knockAt=Game.GameTime+60;}
+ void KnockDown(Ped p,int duration){duration=Math.Min(duration,1700);drunkStableSince=0;Player.CanControlRagdoll=false;Function.Call("CREATE_NM_MESSAGE",true,0);Function.Call("SEND_NM_MESSAGE",p);Function.Call("SWITCH_PED_TO_ANIMATED",p,true);knockPush=p.GetOffsetPosition(new Vector3(0,-1.8f,.1f))-p.Position;fallUntil=Game.GameTime+duration;knockDuration=duration;knockAt=Game.GameTime+60;}
  void UpdateRecovery(Ped p,int now){
   if(p.isInVehicle()){groundSince=0;return;}
   bool down=p.isRagdoll&&HeadHeight(p)<.25f&&!p.isInAir;
@@ -220,21 +246,21 @@ public sealed class GtaLiveChaos : Script {
  static float Dot(Vector3 a,Vector3 b){return a.X*b.X+a.Y*b.Y+a.Z*b.Z;}
  static Vector3 Unit(Vector3 v){float n=v.Length();return n>.0001f?new Vector3(v.X/n,v.Y/n,v.Z/n):new Vector3(0,1,0);}
  void UpdateCarLabels(){if(cars.Count+brawlers.Count==0)return;foreach(AttackCar a in cars){a.labelVisible=false;if(a.car==null||!a.car.Exists())continue;Vector3 pos=a.car.Position;pos.Z+=Math.Max(.8f,a.roofHeight*.6f)+.3f;a.labelVisible=ProjectLabel(pos,out a.labelX,out a.labelY);}foreach(Brawler b in brawlers){b.labelVisible=false;if(b.ped==null||!b.ped.Exists())continue;Vector3 pos=b.ped.GetBonePosition(Bone.Head);pos.Z+=.3f;b.labelVisible=ProjectLabel(pos,out b.labelX,out b.labelY);}}
- bool ProjectLabel(Vector3 pos,out float x,out float y){Camera camera=Game.DefaultCamera;Vector3 origin=camera.Position,forward=Unit(camera.Direction),right=Unit(new Vector3(forward.Y,-forward.X,0));Vector3 up=Unit(new Vector3(right.Y*forward.Z,-right.X*forward.Z,right.X*forward.Y-right.Y*forward.X));float fov=camera.FOV;if(fov<10||fov>130)fov=60;float tan=(float)Math.Tan(fov*Math.PI/360),aspect=Game.Resolution.Width/(float)Math.Max(1,Game.Resolution.Height);Vector3 delta=pos-origin;float depth=Dot(delta,forward);x=0;y=0;if(depth<.3f)return false;x=.5f+Dot(delta,right)/(2*depth*tan*aspect);y=.5f-Dot(delta,up)/(2*depth*tan);return x>.08f&&x<.92f&&y>.03f&&y<.94f;}
+ bool ProjectLabel(Vector3 pos,out float x,out float y){Camera camera=distantCamera??Game.DefaultCamera;Vector3 origin=camera.Position,forward=Unit(camera.Direction),right=Unit(new Vector3(forward.Y,-forward.X,0));Vector3 up=Unit(new Vector3(right.Y*forward.Z,-right.X*forward.Z,right.X*forward.Y-right.Y*forward.X));float fov=camera.FOV;if(fov<10||fov>130)fov=60;float tan=(float)Math.Tan(fov*Math.PI/360),aspect=Game.Resolution.Width/(float)Math.Max(1,Game.Resolution.Height);Vector3 delta=pos-origin;float depth=Dot(delta,forward);x=0;y=0;if(depth<.3f)return false;x=.5f+Dot(delta,right)/(2*depth*tan*aspect);y=.5f-Dot(delta,up)/(2*depth*tan);return x>.08f&&x<.92f&&y>.03f&&y<.94f;}
  static float Horizontal(Vector3 a,Vector3 b){float x=a.X-b.X,y=a.Y-b.Y;return (float)Math.Sqrt(x*x+y*y);}
  void UpdateRoute(Ped p){Blip waypoint=Game.GetWaypoint();if(waypoint==null||!waypoint.Exists()){hasRoute=false;return;}Vector3 target=waypoint.Position;routeDistance=Horizontal(p.Position,target);if(!hasRoute||Horizontal(target,routeTarget)>2){routeTarget=target;routeStartDistance=Math.Max(8,routeDistance);hasRoute=true;}routePercent=routeDistance<=8?100:Math.Max(0,Math.Min(100,100*(1-routeDistance/routeStartDistance)));}
  static string TimeLeft(int until){int seconds=Math.Max(0,(int)Math.Ceiling((until-Game.GameTime)/1000.0));return (seconds/60)+":"+(seconds%60).ToString("00");}
  void HudText(GraphicsEventArgs e,string text,float x,float y,Color color){e.Graphics.DrawText(text,.018f+(x-.018f)*.86f,.035f+(y-.035f)*.86f,color,hudFont);}
  void DrawGiftLegend(GraphicsEventArgs e){
   // Keep the whole banner inside a centered 9:16 crop of the 16:9 gameplay.
-  const float x=.36f,y=.012f,width=.28f,height=.108f;
+  const float x=.36f,y=.012f,width=.28f,height=.131f;
   int tier=(Game.GameTime/4000)%legendTitles.Length;
   Color accent=tier==4?Color.FromArgb(255,255,110,80):Color.Gold;
   e.Graphics.DrawRectangle(new RectangleF(x,y,width,height),Color.FromArgb(235,10,17,25));
   e.Graphics.DrawRectangle(new RectangleF(x,y,width,.003f),accent);
   e.Graphics.DrawText("DONS · 1 PIÈCE / ÉTOILE = 1 POINT",new RectangleF(x+.007f,y+.009f,width-.014f,.025f),TextAlignment.Center,accent,legendSmallFont);
   e.Graphics.DrawText(legendTitles[tier],new RectangleF(x+.007f,y+.032f,width-.014f,.037f),TextAlignment.Center,Color.White,legendFont);
-  e.Graphics.DrawText(legendDetails[tier],new RectangleF(x+.007f,y+.071f,width-.014f,.026f),TextAlignment.Center,Color.White,legendSmallFont);
+  e.Graphics.DrawText(legendDetails[tier],new RectangleF(x+.007f,y+.071f,width-.014f,.053f),TextAlignment.Center,Color.White,legendBodyFont);
   for(int i=0;i<5;i++)e.Graphics.DrawRectangle(new RectangleF(x+i*width/5,y+height-.003f,width/5-.002f,.003f),i==tier?accent:Color.FromArgb(255,55,65,75));
  }
  void Draw(object sender,GraphicsEventArgs e){
@@ -249,7 +275,7 @@ public sealed class GtaLiveChaos : Script {
   for(int i=0;i<Math.Min(3,top.Count);i++)HudText(e,(i+1)+". "+top[i].Key+" · "+Money(top[i].Value),0.03f,0.21f+i*0.028f,Color.White);
   HudText(e,hasRoute?"TRAJET : "+routePercent.ToString("0")+" % · "+routeDistance.ToString("0")+" m du repère":"TRAJET : place ton repère sur la carte",0.03f,0.305f,Color.LightGreen);
   HudText(e,"IVRESSE ACTIVE · "+waiting.Count+" don(s) en attente",0.03f,0.335f,Color.White);
-  List<string> effects=new List<string>();if(fallUntil>Game.GameTime)effects.Add("Chute "+TimeLeft(fallUntil));if(cars.Count>0)effects.Add(cars.Count+" chauffeur(s) · jusqu’à la chute");if(brawlers.Count>0)effects.Add(brawlers.Count+" adversaire(s) · trois coups chacun");if(chaosUntil>Game.GameTime)effects.Add("KO TOTAL "+TimeLeft(chaosUntil));if(restoringRocket)effects.Add("Roquettes "+TimeLeft(rocketEnd)+" · "+rocketsLeft+" à tirer");if(wantedUntil>Game.GameTime)effects.Add("6 étoiles "+TimeLeft(wantedUntil));
+  List<string> effects=new List<string>();if(fallQueue.Count>0)effects.Add(fallQueue.Count+" chute(s) en file · retour debout et saoul");if(fallUntil>Game.GameTime)effects.Add("Chute "+TimeLeft(fallUntil));if(cars.Count>0)effects.Add(cars.Count+" chauffeur(s) · jusqu’à la chute");if(brawlers.Count>0)effects.Add(brawlers.Count+" adversaire(s) · trois coups chacun");if(chaosUntil>Game.GameTime)effects.Add("KO TOTAL "+TimeLeft(chaosUntil));if(restoringRocket)effects.Add("Roquettes "+TimeLeft(rocketEnd)+" · "+rocketsLeft+" à tirer");if(wantedUntil>Game.GameTime)effects.Add("6 étoiles "+TimeLeft(wantedUntil));
   for(int i=0;i<effects.Count;i++)HudText(e,effects[i],0.03f,0.365f+i*0.028f,Color.Gold);
   if(effects.Count==0)HudText(e,"Aucun effet de don en cours",0.03f,0.365f,Color.White);
   DrawGiftLegend(e);
@@ -309,6 +335,12 @@ public sealed class GtaLiveChaos : Script {
   foreach(Command gift in retry)waiting.Enqueue(gift);
  }
 }
+
+
+
+
+
+
 
 
 

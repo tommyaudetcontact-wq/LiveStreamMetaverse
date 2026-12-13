@@ -1,4 +1,4 @@
-# GTA Live Chaos · LiveStream Metaverse
+﻿# GTA Live Chaos · LiveStream Metaverse
 
 Module de mode histoire pour GTA IV Complete Edition 1.2.0.59, avec le ScriptHookDotNet déjà installé. Les fichiers du GPS DiscreetRouteIV restent inchangés.
 
@@ -17,7 +17,7 @@ Une pièce TikTok ou une étoile Facebook vaut **un point de jeu**, sans convers
 
 | Points | Effet | Essai |
 |---|---|---|
-| 1–4 | Projection vers l’arrière et chute, sans accumulation des chutes | Ctrl+1 |
+| 1–4 | Projection vers l’arrière et chute, en file séquentielle | Ctrl+1 |
 | 5–9 | Un adversaire qui donne trois coups avant de disparaître | Ctrl+2 |
 | 10–99 | Chauffeur qui poursuit le joueur jusqu’à une chute causée par sa propre voiture, sans limite de temps | Ctrl+3 |
 | 100–499 | Cinq roquettes, une par seconde | Ctrl+4 |
@@ -25,7 +25,7 @@ Une pièce TikTok ou une étoile Facebook vaut **un point de jeu**, sans convers
 
 Le KO lance huit roquettes, au début puis toutes les quinze secondes jusqu’à 1 min 45 s. Police, chauffeurs KO et bazooka se terminent à deux minutes de temps de jeu. Les voitures ordinaires restent jusqu’à leur chute confirmée. Une voiture détruite avant de réussir est remise en attente. Les effets véhicule attendent si le joueur est déjà dans un véhicule.
 
-Les raccourcis et les boutons de régie sont marqués TEST et exclus du classement. Ils ne modifient pas le curseur des dons réels. Chauffeurs et adversaires s’accumulent, y compris pendant un KO. Les chutes reçues pendant une chute sont regroupées. Les actions roquettes/KO supplémentaires sont conservées en réserve sur disque. Un événement envoyé à GTA ne déclenche pas aussi un jeu web.
+Les raccourcis et les boutons de régie sont marqués TEST et exclus du classement. Ils ne modifient pas le curseur des dons réels. Chauffeurs et adversaires s’accumulent, y compris pendant un KO. Chaque chute est conservée sur disque dans une file. La suivante attend le retour debout à la démarche saoule stable. Les actions roquettes/KO supplémentaires sont conservées en réserve sur disque. Un événement envoyé à GTA ne déclenche pas aussi un jeu web.
 
 Chaque adversaire porte le nom du donateur et son compteur de coups. Le compteur s’appuie sur les dégâts attribués à cet adversaire, ou le passage rapide de sa main contre le corps pendant un combat. Un chauffeur ne termine pas sa mission lorsque le joueur tombe pour une autre raison : il faut le contact de cette voiture en mouvement, puis une posture au sol confirmée.
 
@@ -74,3 +74,5 @@ Les résultats et limites des essais figurent dans `VALIDATION.md`.
 Bande des dons : en haut au centre, à l’intérieur du cadrage vertical 9:16. Les cinq paliers défilent toutes les quatre secondes, avec le détail de l’effet et une indication pièces/étoiles = points.
 
 Relèvement rapide : chute déclenchée limitée à 1,7 seconde; une posture au sol persistante déclenche le retour aux animations après 1,5 seconde, avec un délai avant de reprendre la démarche Euphoria.
+
+**Ctrl+0** : caméra de suivi éloignée à 11 mètres; appuyer à nouveau pour retrouver la caméra normale. Orientation à la souris, inclinaison limitée et suivi adouci. Le mode éloigné ne corrige pas encore les obstacles entre la caméra et le joueur.
