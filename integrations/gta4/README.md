@@ -72,3 +72,5 @@ Les résultats et limites des essais figurent dans `VALIDATION.md`.
 **Ctrl+9** : remettre le matin à 09:00 et la météo ensoleillée, puis laisser le cycle jour/nuit continuer.
 
 Bande des dons : en haut au centre, à l’intérieur du cadrage vertical 9:16. Les cinq paliers défilent toutes les quatre secondes, avec le détail de l’effet et une indication pièces/étoiles = points.
+
+Relèvement rapide : chute déclenchée limitée à 1,7 seconde; une posture au sol persistante déclenche le retour aux animations après 1,5 seconde, avec un délai avant de reprendre la démarche Euphoria.

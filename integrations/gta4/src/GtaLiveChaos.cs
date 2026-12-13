@@ -36,6 +36,7 @@ public sealed class GtaLiveChaos : Script {
  bool footGps;
  bool wasUpright=true;
  int knockAt,knockDuration;
+ int groundSince,drunkResumeAt;
  Vector3 knockPush; Weather previousWeather; int previousHealth=100,weatherAt,bulletAt;
  string last="Prêt · téléphone ouvert + L (secours F10)";
  public GtaLiveChaos(){
@@ -88,10 +89,11 @@ public sealed class GtaLiveChaos : Script {
    if(now>=weatherAt){weatherAt=now+5000;World.Weather=Weather.ExtraSunny;}
    Function.Call("SET_PLAYER_DISABLE_CROUCH",Player,true);Function.Call("SET_CHAR_ALLOWED_TO_DUCK",p,false);if(Function.Call<bool>("IS_CHAR_DUCKING",p))Function.Call("SET_CHAR_DUCKING",p,false);
    if(knockAt>0&&now>=knockAt){knockAt=0;p.PreventRagdoll=false;Function.Call("SWITCH_PED_TO_RAGDOLL",p,1000,knockDuration,0,1,1,0);p.ApplyForce(knockPush,new Vector3(1,0,0));Log("Limp knockdown applied");}
+   UpdateRecovery(p,now);
    if(now>=drunkAt){drunkAt=now+500;Function.Call("SET_PED_IS_DRUNK",p,true);Game.DefaultCamera.DrunkEffectIntensity=0;Function.Call("SET_PED_MOTION_BLUR",p,false);Player.CanControlRagdoll=now>=fallUntil;
     // Type 2 is the game's controllable, upright Euphoria balance, not a limp fall.
     // Never restart it over a donation knockdown or the getting-up transition.
-    if(!p.isInVehicle()&&!p.isRagdoll&&!p.isGettingUp&&now>=fallUntil)p.ForceRagdoll(60000,true);
+    if(!p.isInVehicle()&&!p.isRagdoll&&!p.isGettingUp&&now>=fallUntil&&now>=drunkResumeAt)p.ForceRagdoll(60000,true);
    }
    SetFootGps(!p.isInVehicle()&&!Function.Call<bool>("IS_PAUSE_MENU_ACTIVE"));
    if(now>=routeAt){routeAt=now+250;UpdateRoute(p);}
@@ -190,7 +192,18 @@ public sealed class GtaLiveChaos : Script {
  }
  static string GiftLine(Command c){return (c.test?"TEST · ":"")+Clean(c.name??"Anonyme",20)+" · "+Math.Max(1,c.quantity)+"x "+Clean(c.giftName??"Don",20)+" · "+Money(c.cents);}
  void SetFootGps(bool enabled){if(footGps==enabled)return;Function.Call("SET_IGNORE_NO_GPS_FLAG",enabled);Function.Call("SET_GPS_TEST_IN_3D_FLAG",enabled);footGps=enabled;Log("On-foot GPS native flags="+enabled);}
- void KnockDown(Ped p,int duration){Player.CanControlRagdoll=false;Function.Call("CREATE_NM_MESSAGE",true,0);Function.Call("SEND_NM_MESSAGE",p);Function.Call("SWITCH_PED_TO_ANIMATED",p,true);knockPush=p.GetOffsetPosition(new Vector3(0,-1.8f,.1f))-p.Position;fallUntil=Game.GameTime+duration;knockDuration=duration;knockAt=Game.GameTime+60;}
+ void KnockDown(Ped p,int duration){duration=Math.Min(duration,1700);Player.CanControlRagdoll=false;Function.Call("CREATE_NM_MESSAGE",true,0);Function.Call("SEND_NM_MESSAGE",p);Function.Call("SWITCH_PED_TO_ANIMATED",p,true);knockPush=p.GetOffsetPosition(new Vector3(0,-1.8f,.1f))-p.Position;fallUntil=Game.GameTime+duration;knockDuration=duration;knockAt=Game.GameTime+60;}
+ void UpdateRecovery(Ped p,int now){
+  if(p.isInVehicle()){groundSince=0;return;}
+  bool down=p.isRagdoll&&HeadHeight(p)<.25f&&!p.isInAir;
+  if(!down){groundSince=0;return;}
+  if(groundSince==0)groundSince=now;
+  if(now-groundSince<1500)return;
+  // Stop limp Euphoria and leave a grace period for the native get-up transition.
+  knockAt=0;fallUntil=now;groundSince=0;drunkResumeAt=now+1600;Player.CanControlRagdoll=false;
+  Function.Call("CREATE_NM_MESSAGE",true,0);Function.Call("SEND_NM_MESSAGE",p);Function.Call("SWITCH_PED_TO_ANIMATED",p,true);
+  Log("Recovery requested after 1.5 seconds on ground");
+ }
  void UpdateBulletImpact(Ped p,int now){
   bool bullet=false;for(int weapon=7;weapon<=17;weapon++){if(weapon==8)continue;if(Function.Call<bool>("HAS_CHAR_BEEN_DAMAGED_BY_WEAPON",p,weapon)){bullet=true;break;}}
   if(!bullet)bullet=Function.Call<bool>("HAS_CHAR_BEEN_DAMAGED_BY_WEAPON",p,52);
