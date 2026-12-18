@@ -51,8 +51,11 @@ async function body(req){let text='';for await(const chunk of req){text+=chunk;i
 const server=http.createServer(async(req,res)=>{
  if(!['localhost','127.0.0.1','[::1]'].some(h=>req.headers.host===h+':'+PORT)){reply(res,403,{error:'Accès local seulement'});return}
  const trustedRemote=bridgeAuth.cors(req,res);if(req.method==='OPTIONS'){res.writeHead(trustedRemote?204:403);res.end();return}
- if(!bridgeAuth.authorized(req)){reply(res,403,{error:'Relie cette page à la passerelle locale.'});return}
  const url=new URL(req.url,'http://localhost:'+PORT);
+ // Allow top-level navigation to the public UI. API requests still require authorization.
+ const opensPublicPage=req.method==='GET'&&url.pathname==='/'&&
+  req.headers['sec-fetch-mode']==='navigate'&&req.headers['sec-fetch-dest']==='document';
+ if(!opensPublicPage&&!bridgeAuth.authorized(req)){reply(res,403,{error:'Relie cette page à la passerelle locale.'});return}
  if(url.pathname==='/api/pair'){if(trustedRemote){reply(res,403,{error:'Ouvre la passerelle locale pour relier la régie.'});return}reply(res,200,{token:bridgeAuth.token});return}
  if(url.pathname==='/api/gta/status'){reply(res,200,gtaLive.status());return}
  if(url.pathname==='/api/status'){reply(res,200,{states,sequence:serial,bridgeId});return}
