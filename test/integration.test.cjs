@@ -400,5 +400,12 @@ vm.runInContext(`
   if(new Set(balls.map(ball=>ball.tier+':'+ball.slot)).size!==30)throw Error('Overlapping ornaments');
   createClay({preview:false,isActive:()=>true});
   if($('clayExport').disabled)throw Error('Clay tree restoration');
+  if($('clayScrollControls').hidden)throw Error('Clay view choices missing after first new tier');
+  $('clayScrollMode').checked=true;
+  $('clayScrollMode').onchange();
+  if(!clay.scroll(1000,170,400)||Number($('clayScroll').value)!==Number($('clayScroll').max))throw Error('Clay scroll cannot reach bottom');
+  $('clayScrollMode').checked=false;
+  $('clayFitMode').onchange();
+  if(!$('clayScrollRange').hidden||clay.scroll(-1000,170,400))throw Error('Clay full view should not scroll');
   }
 `,sandbox);

@@ -3,7 +3,9 @@ const colors = ['#ef687b', '#f7c966', '#76dad0', '#b9a3ec', '#f9e6b9', '#f98d60'
 const STORAGE_KEY = 'metaverse-clay-v1';
 const TREE_VIEW_HEIGHT = 640;
 const TREE_TOP_SPACE = 36;
-const treeTiers = count => Math.max(3, Math.ceil(count / 9));
+const TREE_START_TIERS = 3;
+const TREE_DETAIL_SCALE = 1.12;
+const treeTiers = count => Math.max(TREE_START_TIERS, Math.ceil(count / 9));
 const treeHeight = count => 121 * treeTiers(count) + 117 + TREE_TOP_SPACE;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const empty = (goal = 2000) => ({ goal, total: 0, mounted: false, seen: [], balls: [], last: '' });
@@ -111,8 +113,10 @@ function paintTree(ctx, balls, width, height, time, recent = -1, leader = '', sc
  ctx.fillStyle = backdrop;
  ctx.fillRect(0, 0, width, height);
  ctx.save();
- const scale = scroll === null ? Math.min(width / 280, (height - TREE_TOP_SPACE) / naturalHeight) : width / 280;
- const horizontalScale = Math.max(scale, width * .84 / 280);
+ const widthScale = width / 280;
+ const isDetail = scroll !== null;
+ const scale = isDetail ? widthScale * TREE_DETAIL_SCALE : Math.min(widthScale, (height - TREE_TOP_SPACE) / naturalHeight);
+ const horizontalScale = Math.min(widthScale, Math.max(scale, widthScale * .84));
  const originY = scroll === null
   ? TREE_TOP_SPACE + (height - TREE_TOP_SPACE - naturalHeight * scale) / 2
   : TREE_TOP_SPACE - scroll;
@@ -246,8 +250,8 @@ function paintTree(ctx, balls, width, height, time, recent = -1, leader = '', sc
   if (!ball.name) return;
   // Keep labels within their slot so neighbouring names stay separate.
   const labelWidth = 40 * horizontalScale * tierWidth(ball.tier, tiers);
-  const labelY = y - 19 * scale;
-  const fontSize = 10 * scale;
+  const labelY = y - (isDetail ? 21 : 19) * scale;
+  const fontSize = (isDetail ? 12 : 10) * scale;
   ctx.font = 'bold ' + fontSize + 'px system-ui';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -291,11 +295,12 @@ export function createClay({ preview, isActive, topDonor = () => '' }) {
  };
  function updateScroll() {
   const s = state();
-  const max = Math.max(0, treeHeight(s.balls.length) - TREE_VIEW_HEIGHT);
+  const contentHeight = treeHeight(s.balls.length) - TREE_TOP_SPACE;
+  const max = Math.max(0, Math.ceil(TREE_TOP_SPACE + contentHeight * TREE_DETAIL_SCALE - TREE_VIEW_HEIGHT));
   treeScroll = Math.min(treeScroll, max);
   const toggle = el('clayScrollMode');
   const slider = el('clayScroll');
-  el('clayScrollControls').hidden = !s.mounted || max === 0;
+  el('clayScrollControls').hidden = !s.mounted || treeTiers(s.balls.length) === TREE_START_TIERS;
   el('clayScrollRange').hidden = !toggle.checked;
   slider.max = max;
   slider.value = treeScroll;
@@ -423,6 +428,7 @@ export function createClay({ preview, isActive, topDonor = () => '' }) {
   persist();
   sync();
  };
+ el('clayFitMode').onchange = updateScroll;
  el('clayScrollMode').onchange = updateScroll;
  el('clayScroll').oninput = () => { treeScroll = Number(el('clayScroll').value); };
  el('clayExport').onclick = () => {

@@ -130,3 +130,15 @@ body:has(.runner-view){background:#FFF1D0;color:#183B46}.runner-view .control-pa
 }
 .clay-view .guide .note {background:#fff1cc;border-color:#deb063;color:#694727}
 #clayScrollRange[hidden] {display:none}
+
+#clayScrollControls {
+ margin:12px 0;
+ padding:6px 10px 10px;
+ border:1px solid #d5aa69;
+ border-radius:10px;
+ background:#fff9e7;
+}
+#clayScrollControls legend {color:#842b43;font-size:14px;font-weight:750;padding:0 4px}
+#clayScrollControls label {margin:7px 0;padding:5px;border-radius:6px}
+#clayScrollControls label:has(input[type=radio]:checked) {background:#ddf3e7;color:#16493d;font-weight:700}
+#clayScrollControls input[type=radio] {accent-color:#16634d}

@@ -1,4 +1,4 @@
-import { createClay } from './assets/clay.js?v=6';
+import { createClay } from './assets/clay.js?v=7';
 const previewMode=typeof location!=='undefined'&&new URLSearchParams(location.search).has('preview');
 const $=id=>document.getElementById(id), canvas=$('game'),ctx=canvas.getContext('2d'),video=$('video');
 const {Engine,Bodies,Body,Composite,Events}=Matter;
