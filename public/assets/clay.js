@@ -93,65 +93,171 @@ function hand(ctx, x, y, mirror, press) {
  ctx.restore();
 }
 
-function paintTree(ctx, balls, width, height, time, recent = -1) {
- const tiers = Math.max(3, ...balls.map(ball => ball.tier + 1));
+function tierWidth(tier, tiers) {
+ return .55 + .45 * Math.pow((tier + 1) / tiers, .7);
+}
+
+function paintTree(ctx, balls, width, height, time, recent = -1, leader = '') {
+ const tiers = Math.max(3, Math.ceil(balls.length / 9));
  const naturalHeight = 121 * tiers + 117;
- const backdrop = ctx.createLinearGradient(0, 0, 0, height);
- backdrop.addColorStop(0, '#102c36');
- backdrop.addColorStop(1, '#225452');
+ const backdrop = ctx.createRadialGradient(width * .48, height * .28, 0, width * .48, height * .37, height * .74);
+ backdrop.addColorStop(0, '#23475a');
+ backdrop.addColorStop(.5, '#132e41');
+ backdrop.addColorStop(1, '#091924');
  ctx.fillStyle = backdrop;
  ctx.fillRect(0, 0, width, height);
  ctx.save();
  const scale = Math.min(width / 280, height / naturalHeight);
- ctx.translate((width - 280 * scale) / 2, (height - naturalHeight * scale) / 2);
- ctx.scale(scale, scale);
- for (let i = 0; i < 55; i++) {
-  ctx.fillStyle = i % 3 ? '#d6f4e67d' : '#fff0bbaa';
+ const horizontalScale = Math.max(scale, width * .84 / 280);
+ const originY = (height - naturalHeight * scale) / 2;
+ ctx.translate((width - 280 * horizontalScale) / 2, originY);
+ ctx.scale(horizontalScale, scale);
+ const snowTime = reducedMotion.matches ? 0 : time;
+ for (let i = 0; i < Math.min(150, 42 + 5 * tiers); i++) {
+  const radius = 1 + (i % 4) * .57;
+  ctx.fillStyle = i % 4 ? '#d6f4e68c' : '#fff0bbbe';
   ctx.beginPath();
-  ctx.arc((i * 137.51) % 280, (i * 59.3 + time * .014) % naturalHeight, 1 + i % 3 * .5, 0, Math.PI * 2);
+  ctx.arc((i * 137.51) % 280, (i * 59.3 + snowTime * .016) % naturalHeight, radius, 0, Math.PI * 2);
   ctx.fill();
  }
- ctx.fillStyle = '#915f49';
- ctx.fillRect(122, naturalHeight - 80, 36, 36);
+ const ground = naturalHeight - 23;
+ const snow = ctx.createLinearGradient(0, ground - 20, 0, ground + 17);
+ snow.addColorStop(0, '#d1e7ec');
+ snow.addColorStop(1, '#739caf');
+ ctx.fillStyle = snow;
+ ctx.beginPath();
+ ctx.ellipse(140, ground, 117, 17, 0, 0, Math.PI * 2);
+ ctx.fill();
+ ctx.fillStyle = '#624137';
+ ctx.fillRect(127, ground - 60, 26, 59);
+ ctx.strokeStyle = '#ad7861';
+ ctx.lineWidth = 2;
+ ctx.beginPath();
+ ctx.moveTo(134, ground - 52);
+ ctx.lineTo(134, ground - 3);
+ ctx.stroke();
  for (let tier = tiers - 1; tier >= 0; tier--) {
-  const y = 53 + tier * 121;
-  const branches = ctx.createLinearGradient(49, y, 243, y + 163);
-  branches.addColorStop(0, '#448e71');
-  branches.addColorStop(1, '#123d39');
-  ctx.fillStyle = branches;
-  ctx.beginPath();
-  ctx.moveTo(140, y);
-  ctx.bezierCurveTo(116, y + 59, 59, y + 124, 22, y + 154);
-  ctx.quadraticCurveTo(140, y + 193, 258, y + 154);
-  ctx.bezierCurveTo(211, y + 119, 162, y + 55, 140, y);
-  ctx.fill();
-  ctx.strokeStyle = '#f7d4849c';
+  const y = 55 + tier * 121;
+  const spread = 125 * tierWidth(tier, tiers);
+  // Paint from the outermost skirt towards the tip to overlap the branches.
+  for (let row = 3; row >= 0; row--) {
+   const branchY = y + row * 26;
+   const half = spread * (.46 + row * .18);
+   const needles = ctx.createLinearGradient(140 - half, branchY, 153 + half, branchY + 90);
+   needles.addColorStop(0, '#397e62');
+   needles.addColorStop(.37, '#215f49');
+   needles.addColorStop(.78, '#114938');
+   needles.addColorStop(1, '#0a3028');
+   ctx.fillStyle = needles;
+   ctx.beginPath();
+   ctx.moveTo(140, branchY - 13);
+   ctx.bezierCurveTo(119, branchY + 26, 140 - half * .7, branchY + 67, 140 - half, branchY + 79);
+   for (let twig = 0; twig < 7; twig++) {
+    const x = 140 - half + twig * half * 2 / 7;
+    const next = x + half * 2 / 7;
+    const sag = 79 + Math.sin(twig * Math.PI / 7) * 12;
+    ctx.quadraticCurveTo((x + next) / 2, branchY + sag - 8, next, branchY + sag);
+   }
+   ctx.bezierCurveTo(140 + half * .65, branchY + 63, 155, branchY + 25, 140, branchY - 13);
+   ctx.fill();
+   ctx.strokeStyle = '#a6c99738';
+   ctx.lineWidth = 1.6;
+   for (const direction of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(140, branchY + 22);
+    ctx.quadraticCurveTo(140 + direction * half * .3, branchY + 47, 140 + direction * half * .86, branchY + 71);
+    ctx.stroke();
+   }
+  }
+  ctx.strokeStyle = '#f1c678b0';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(61, y + 121);
-  ctx.quadraticCurveTo(139, y + 160, 218, y + 121);
+  ctx.moveTo(140 - spread * .78, y + 139);
+  ctx.quadraticCurveTo(140, y + 171, 140 + spread * .78, y + 139);
   ctx.stroke();
+  for (let lamp = 1; lamp < 12; lamp++) {
+   const t = lamp / 12;
+   const x = 140 + (2 * t - 1) * spread * .78;
+   const lightY = y + 139 + 64 * t * (1 - t);
+   const glow = ctx.createRadialGradient(x, lightY, 0, x, lightY, 10);
+   glow.addColorStop(0, lamp % 3 ? '#ffd68dfa' : '#8ff0dafa');
+   glow.addColorStop(1, '#ffe9ac00');
+   ctx.fillStyle = glow;
+   ctx.fillRect(x - 10, lightY - 10, 20, 20);
+   ctx.fillStyle = '#fff0c8';
+   ctx.beginPath();
+   ctx.arc(x, lightY, 2, 0, Math.PI * 2);
+   ctx.fill();
+  }
  }
- paintStar(ctx, 140, 55, 37, 1);
+ ctx.restore();
+ ctx.save();
+ const starX = width / 2;
+ const starY = originY + 55 * scale;
+ const starSize = Math.max(13, 42 * scale);
+ const haloSize = starSize * 1.65;
+ const halo = ctx.createRadialGradient(starX, starY, starSize / 4, starX, starY, haloSize);
+ halo.addColorStop(0, '#ffd29485');
+ halo.addColorStop(1, '#ffd29400');
+ ctx.fillStyle = halo;
+ ctx.fillRect(starX - haloSize, starY - haloSize, haloSize * 2, haloSize * 2);
+ paintStar(ctx, starX, starY, starSize, 1);
+ if (leader) {
+  ctx.font = 'bold 14px system-ui';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const labelWidth = Math.min(width - 16, ctx.measureText(leader).width + 18);
+  ctx.fillStyle = '#ffe9bb';
+  ctx.beginPath();
+  ctx.roundRect(starX - labelWidth / 2, starY - 7, labelWidth, 18, 6);
+  ctx.fill();
+  ctx.fillStyle = '#492621';
+  ctx.fillText(leader, starX, starY + 2, labelWidth - 12);
+ }
  balls.forEach((ball, i) => {
-  const { x, y } = slots(ball.tier)[ball.slot];
+  const slot = slots(ball.tier)[ball.slot];
+  const x = width / 2 + (slot.x - 140) * horizontalScale * tierWidth(ball.tier, tiers);
+  const y = originY + slot.y * scale;
   const radius = i === balls.length - 1 && recent >= 0 && !reducedMotion.matches
-   ? 11 * Math.min(1, .25 + recent / 320) : 11;
+   ? 12 * scale * Math.min(1, .25 + recent / 320) : 12 * scale;
   ctx.fillStyle = '#e8ce93';
-  ctx.fillRect(x - 2.5, y - radius - 4, 5, 6);
-  const shine = ctx.createRadialGradient(x - 3, y - 4, 0, x, y, radius);
-  shine.addColorStop(0, '#fff8e2');
-  shine.addColorStop(.38, ball.color);
-  shine.addColorStop(1, ball.color);
+  ctx.fillRect(x - 3 * scale, y - radius - 4 * scale, 6 * scale, 5 * scale);
+  const shine = ctx.createRadialGradient(x - 4 * scale, y - 5 * scale, 0, x, y, radius * 1.28);
+  shine.addColorStop(0, '#fff8e9');
+  shine.addColorStop(.28, ball.color);
+  shine.addColorStop(.74, ball.color);
+  shine.addColorStop(1, '#171e2e');
   ctx.fillStyle = shine;
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = '#fff2c683';
+  ctx.lineWidth = .8 * scale;
+  ctx.stroke();
  });
  ctx.restore();
 }
 
-export function createClay({ preview, isActive }) {
+function donorPanel(ctx, names, width, count) {
+ const height = 27 + Math.ceil(names.length / 2) * 21;
+ ctx.fillStyle = '#102c3b';
+ ctx.fillRect(0, 0, width, height);
+ ctx.fillStyle = '#f8dba3';
+ ctx.font = 'bold 13px system-ui';
+ ctx.textAlign = 'center';
+ ctx.textBaseline = 'middle';
+ ctx.fillText(count + (count === 1 ? ' boule offerte' : ' boules offertes'), width / 2, 14);
+ ctx.fillStyle = '#fff7e5';
+ ctx.font = 'bold 12px system-ui';
+ names.forEach((name, index) => {
+  const x = width * (index % 2 ? .75 : .25);
+  ctx.fillText(name, x, 35 + Math.floor(index / 2) * 21, width / 2 - 12);
+ });
+ return height;
+}
+
+
+export function createClay({ preview, isActive, topDonor = () => '' }) {
  const el = id => document.getElementById(id);
  const read = () => {
   if (preview) return empty();
@@ -161,12 +267,21 @@ export function createClay({ preview, isActive }) {
  let live = read();
  let demo = null;
  let demoStep = 0;
+ let demoRemaining = 0;
+ const demoTotals = new Map();
  let demoTimer = 0;
  let shownProgress = Math.min(1, live.total / live.goal);
  let strokes = [];
  let strokeStarted = null;
  let ballAt = 0;
+ let cachedBalls;
+ let cachedSize = -1;
+ let namedDonors = [];
  const state = () => demo || live;
+ function leader() {
+  if (!demo) return topDonor();
+  return [...demoTotals].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+ }
  const persist = () => {
   if (preview) return true;
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(live)); return true; }
@@ -178,6 +293,7 @@ export function createClay({ preview, isActive }) {
    + (s.mounted ? ' · ' + s.balls.length + ' boule(s)' : '');
   el('clayMount').disabled = s.total < s.goal || s.mounted;
   el('clayExport').disabled = !s.mounted;
+  el('clayMore').hidden = !demo?.mounted;
   el('clayGoal').disabled = !!demo || live.mounted;
   el('clayTest').textContent = demo ? 'Quitter le test rapide' : 'Lancer le test rapide';
  }
@@ -186,6 +302,7 @@ export function createClay({ preview, isActive }) {
   if (!s || !Number.isSafeInteger(cents) || cents <= 0 || (id && s.seen.includes(id))) return;
   if (id) s.seen.push(id);
   s.total += cents;
+  if (test) demoTotals.set(name, (demoTotals.get(name) || 0) + cents);
   s.last = name;
   if (s.mounted) {
    const tier = Math.floor(s.balls.length / 9);
@@ -193,7 +310,7 @@ export function createClay({ preview, isActive }) {
     !s.balls.slice(tier * 9).some(ball => ball.slot === index));
    const slot = available[Math.floor(Math.random() * available.length)];
    const color = colors[Math.floor(Math.random() * colors.length)];
-   s.balls.push({ tier, slot, color });
+   s.balls.push({ tier, slot, color, name });
    if (s === state()) ballAt = performance.now();
   } else if (s === state() && isActive()) {
    strokes.push(Math.min(1, s.total / s.goal));
@@ -204,24 +321,43 @@ export function createClay({ preview, isActive }) {
  function cancelDemo() {
   clearTimeout(demoTimer);
   demo = null;
+  demoRemaining = 0;
+  demoTotals.clear();
   el('clayNotice').textContent = '';
   strokes = [];
   strokeStarted = null;
   shownProgress = Math.min(1, live.total / live.goal);
   sync();
  }
- function test(startTree = false) {
-  const names = ['Camille', 'Alex', 'Jo', 'Sam', 'Charlie'];
-  const increments = [260, 340, 475, 390, 535];
+ const fakeNames = ['Camille', 'Alex', 'Jo', 'Sam', 'Charlie', 'Léa', 'Olivier', 'Mika', 'Ariane'];
+ function addTestWave(count) {
+  const idle = demoRemaining === 0;
+  demoRemaining += count;
+  if (!idle) return;
   const step = () => {
-   if (!demo) return;
-   add(startTree ? 100 : increments[demoStep], names[demoStep % names.length], null, true);
+   if (!demo?.mounted) return;
+   const name = fakeNames[demoStep % fakeNames.length];
+   add(100 + (demoStep % 5) * 25, name, null, true);
    demoStep++;
-   if (demoStep < (startTree ? 30 : increments.length)) demoTimer = setTimeout(step, startTree ? 240 : 730);
+   demoRemaining--;
+   if (demoRemaining) demoTimer = setTimeout(step, 150);
   };
-  demoStep = 0;
   step();
  }
+ function testClay() {
+  const increments = [260, 340, 475, 390, 535];
+  demoStep = 0;
+  const step = () => {
+   if (!demo || demo.mounted) return;
+   add(increments[demoStep], fakeNames[demoStep], null, true);
+   demoStep++;
+   if (demoStep < increments.length) demoTimer = setTimeout(step, 730);
+  };
+  step();
+ }
+ el('clayMore').onclick = () => {
+  if (demo?.mounted) addTestWave(90);
+ };
  el('clayTest').onclick = () => {
   if (demo) return cancelDemo();
   el('clayNotice').textContent = 'Test isolé · pose l’étoile à 20 $ pour tester les boules.';
@@ -229,7 +365,7 @@ export function createClay({ preview, isActive }) {
   strokes = [];
   strokeStarted = null;
   shownProgress = 0;
-  test();
+  testClay();
  };
  el('clayMount').onclick = () => {
   const s = state();
@@ -240,7 +376,7 @@ export function createClay({ preview, isActive }) {
   if (demo) {
    el('clayNotice').textContent = 'Test isolé · les faux dons décorent le sapin.';
    clearTimeout(demoTimer);
-   test(true);
+   addTestWave(30);
   } else persist();
   sync();
  };
@@ -274,9 +410,18 @@ export function createClay({ preview, isActive }) {
   const s = state();
   if (!s.mounted) return;
   const canvas = document.createElement('canvas');
-  canvas.height = Math.min(8192, (121 * Math.max(3, Math.ceil(s.balls.length / 9)) + 117) * 3);
-  canvas.width = Math.max(280, Math.round(canvas.height * 280 / (121 * Math.max(3, Math.ceil(s.balls.length / 9)) + 117)));
-  paintTree(canvas.getContext('2d'), s.balls, canvas.width, canvas.height, 0);
+  const names = [...new Set(s.balls.map(ball => ball.name).filter(Boolean))];
+  const nameHeight = 27 + Math.ceil(names.length / 2) * 21;
+  const treeHeight = 121 * Math.max(3, Math.ceil(s.balls.length / 9)) + 117;
+  const scale = Math.min(4, 8192 / (nameHeight + treeHeight));
+  canvas.height = Math.floor((nameHeight + treeHeight) * scale);
+  const imageWidth = Math.max(280, treeHeight * .37);
+  canvas.width = Math.floor(imageWidth * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+  donorPanel(ctx, names, imageWidth, s.balls.length);
+  ctx.translate(0, nameHeight);
+  paintTree(ctx, s.balls, imageWidth, treeHeight, 0, -1, leader());
   const filename = demo ? 'sapin-test.png' : 'sapin-du-live.png';
   canvas.toBlob(blob => {
    if (!blob) return;
@@ -334,8 +479,19 @@ export function createClay({ preview, isActive }) {
    ctx.beginPath();
    ctx.rect(0, 0, 280, 640);
    ctx.clip();
-   if (s.mounted) paintTree(ctx, s.balls, 280, 640, now, now - ballAt);
-   else {
+   if (s.mounted) {
+    if (cachedBalls !== s.balls || cachedSize !== s.balls.length) {
+     cachedBalls = s.balls;
+     cachedSize = s.balls.length;
+     namedDonors = [...new Set(s.balls.map(ball => ball.name).filter(Boolean).reverse())];
+    }
+    const pages = Math.max(1, Math.ceil(namedDonors.length / 4));
+    const page = Math.floor(Math.max(0, now - ballAt) / 3400) % pages;
+    const names = namedDonors.slice(page * 4, page * 4 + 4);
+    donorPanel(ctx, names, 280, s.balls.length);
+    ctx.translate(0, 69);
+    paintTree(ctx, s.balls, 280, 571, now, now - ballAt, leader());
+   } else {
     ctx.fillStyle = '#ece0c4';
     ctx.fillRect(0, 0, 280, 640);
     ctx.fillStyle = '#b88360';
@@ -355,6 +511,14 @@ export function createClay({ preview, isActive }) {
     paintStar(ctx, 140, 334 + press * 6, 100 - press * 5, shape);
     hand(ctx, 8 + press * 45, 270 + press * 36, 1, press);
     hand(ctx, 272 - press * 43, 413 - press * 28, -1, press);
+    ctx.fillStyle = '#643f33';
+    ctx.beginPath();
+    ctx.roundRect(16, 534, 248, 56, 8);
+    ctx.fill();
+    ctx.fillStyle = '#fff1d3';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 17px system-ui';
+    ctx.fillText('Chaque don manipule l’argile', 140, 568, 224);
    }
    ctx.restore();
    if (s.last) {

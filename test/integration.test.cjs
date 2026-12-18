@@ -396,7 +396,7 @@ vm.runInContext(`
    window.hoopReceiveLiveGift({...first,id:'clay-ball-'+i,amountCents:100});
   }
   const {balls,mounted}=snapshot();
-  if(!mounted||balls.length!==30||balls.at(-1).tier!==3)throw Error('Clay tree tier expansion');
+  if(!mounted||balls.length!==30||balls.at(-1).tier!==3||balls.some(ball=>ball.name!=='Camille'))throw Error('Clay tree tier expansion');
   if(new Set(balls.map(ball=>ball.tier+':'+ball.slot)).size!==30)throw Error('Overlapping ornaments');
   createClay({preview:false,isActive:()=>true});
   if($('clayExport').disabled)throw Error('Clay tree restoration');

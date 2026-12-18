@@ -86,3 +86,5 @@ body:has(.runner-view){background:#FFF1D0;color:#183B46}.runner-view .control-pa
 .clay-mode .hud,.clay-mode #toast,.clay-mode .welcome,.clay-mode .stage-footer {display:none!important}
 #clayControls[hidden] {display:none}
 #clayControls button {display:block;width:100%;margin-top:8px}
+
+#clayControls button[hidden] {display:none}

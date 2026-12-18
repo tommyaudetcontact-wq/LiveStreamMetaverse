@@ -1,4 +1,4 @@
-import { createClay } from './assets/clay.js?v=2';
+import { createClay } from './assets/clay.js?v=3';
 const previewMode=typeof location!=='undefined'&&new URLSearchParams(location.search).has('preview');
 const $=id=>document.getElementById(id), canvas=$('game'),ctx=canvas.getContext('2d'),video=$('video');
 const {Engine,Bodies,Body,Composite,Events}=Matter;
@@ -21,7 +21,11 @@ function slingHandleHit(p){return mode==='tower'&&Math.abs(p.x-sling.x)<25&&p.y>
 function moveSling(x,y){sling.x=clamp(x,35,W-35);sling.y=clamp(y,280,floor-87);towerSlingPosition.x=sling.x;towerSlingPosition.y=sling.y;if(sling.loaded)Body.setPosition(sling.loaded,{x:sling.x,y:sling.y})}
 const bubble=new BubblePopper.Board({width:W}),pool=new BubblePopper.Pool({width:W,height:floor-185});
 const ticTacToe=new GiftTicTacToe.Board();let tttMessage='',tttCache='';const tttUndoHistory=[];
-const clay = createClay({ preview: previewMode, isActive: () => mode === 'clay' });
+const clay = createClay({
+ preview: previewMode,
+ isActive: () => mode === 'clay',
+ topDonor: () => topDonors()[0]?.name || ''
+});
 const runner=new WatchRunner.Game();let runnerGiftRevision='';const runnerKeys=new Set();
 const ninja=new GiftNinja.Game();let ninjaPointer=null,ninjaFingerSerial=0;const ninjaFingerTracks=new Map();
 const tetris=new GiftTetris.Board();let tetrisGift=null,tetrisUndo=null,tetrisClock=0,tetrisPointer=null,tetrisPinch=false,tetrisGripX=0,tetrisPieceX=0;
@@ -66,7 +70,10 @@ function switchMode(next){handGuard.reset();if(mode==='runner'){runner.paused=tr
 function gift(type='rose',name=$('name').value,live=null,creditId=null,profile=null){
  if(mode==='clay'){
   if(!live || live.isTest) clay.simulate(GiftTiers.describe(live,donationRates,type).cents,name);
-  else countClayGift(live);
+  else {
+   countClayGift(live);
+   creditDonor(live.id || 'live-' + live.sequence, live.name, live.value, false);
+  }
   return true;
  }
  if(mode==='comic'&&window.comicReceiveGift){const e=live||{id:'comic-manual-'+crypto.randomUUID(),platform:'test',name,value:1,isTest:true};const ok=window.comicReceiveGift(e,profile||GiftTiers.describe(live,donationRates,type));creditDonor(e.id||'live-'+e.sequence,name,e.value,!!e.isTest);return ok;}
