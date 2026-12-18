@@ -1,7 +1,7 @@
 const sourceRoot=require('node:path').resolve(__dirname,'../public')+'/';
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const elements=new Map();const el=id=>{if(!elements.has(id))elements.set(id,{value:({gain:'1.5',speed:'0',name:'Test'})[id]||'',checked:id!=="moveCamera",getContext:()=>({}),addEventListener(){}});return elements.get(id)};
-const sandbox={console,performance,Math,setTimeout,requestAnimationFrame(){},document:{getElementById:el,querySelectorAll:()=>[]},window:{addEventListener(){}},navigator:{}};
+const sandbox={console,performance,Math,setTimeout,clearTimeout,confirm:()=>true,requestAnimationFrame(){},document:{getElementById:el,querySelectorAll:()=>[]},window:{addEventListener(){}},navigator:{}};
 const savedRanking=new Map();sandbox.localStorage={getItem:key=>savedRanking.get(key)||null,setItem:(key,value)=>savedRanking.set(key,value),removeItem:key=>savedRanking.delete(key)};
 vm.createContext(sandbox);vm.runInContext(fs.readFileSync(sourceRoot+'assets/matter.js','utf8'),sandbox);
 vm.runInContext(fs.readFileSync(sourceRoot+'assets/party-modes.js','utf8'),sandbox);
@@ -13,6 +13,8 @@ vm.runInContext(fs.readFileSync(sourceRoot+'assets/watch-runner.js','utf8'),sand
 vm.runInContext(fs.readFileSync(sourceRoot+'assets/ninja.js','utf8'),sandbox);
 vm.runInContext(fs.readFileSync(sourceRoot+'assets/finger-tracking.js','utf8'),sandbox);
 vm.runInContext(fs.readFileSync(sourceRoot+'assets/tic-tac-toe.js','utf8'),sandbox);
+sandbox.matchMedia=()=>({matches:false});
+sandbox.createClay=vm.runInContext('(()=>{'+fs.readFileSync(sourceRoot+'assets/clay.js','utf8').replace('export function createClay','function createClay')+';return createClay;})()',sandbox);
 vm.runInContext(fs.readFileSync(sourceRoot+'app.js','utf8').replace(/^import[^\n]+\n/,''),sandbox);
 vm.runInContext(`
 gift('rose');gift('heart');gift('star');
@@ -372,3 +374,31 @@ runner.reset();handleRunnerKey({key:'ArrowRight',target:{tagName:'INPUT'},preven
 if(!runner.paused||runner.input)throw Error('Text field steals runner controls');
 `,sandbox);
 console.log('PASS: keyboard movement, autostart, jump and editable-field protection');
+
+vm.runInContext(`
+  {
+  mode='clay';
+  $('clayReset').onclick();
+  const key='metaverse-clay-v1';
+  const snapshot=()=>JSON.parse(localStorage.getItem(key));
+  const first={id:'clay-integration-1',platform:'tiktok',name:'Camille',value:1,amountCents:1000};
+  window.hoopNotifyLiveGift(first);
+  window.hoopReceiveLiveGift(first);
+  if(snapshot().total!==1000||!$('clayMount').disabled)throw Error('Clay gift deduplication');
+  gift('star','Faux don');
+  if(snapshot().total!==1000)throw Error('Clay test touched live total');
+  window.hoopReceiveLiveGift({...first,id:'clay-integration-2',platform:'facebook'});
+  if(snapshot().total!==2000)throw Error('Clay Facebook gift during demo');
+  $('clayTest').onclick();
+  if($('clayMount').disabled)throw Error('Clay goal reached while testing');
+  $('clayMount').onclick();
+  for(let i=0;i<30;i++){
+   window.hoopReceiveLiveGift({...first,id:'clay-ball-'+i,amountCents:100});
+  }
+  const {balls,mounted}=snapshot();
+  if(!mounted||balls.length!==30||balls.at(-1).tier!==3)throw Error('Clay tree tier expansion');
+  if(new Set(balls.map(ball=>ball.tier+':'+ball.slot)).size!==30)throw Error('Overlapping ornaments');
+  createClay({preview:false,isActive:()=>true});
+  if($('clayExport').disabled)throw Error('Clay tree restoration');
+  }
+`,sandbox);
