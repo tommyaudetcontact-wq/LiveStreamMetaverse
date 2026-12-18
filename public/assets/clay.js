@@ -1,6 +1,10 @@
 const money = new Intl.NumberFormat('fr-CA', { style: 'currency', currency: 'CAD' });
 const colors = ['#ef687b', '#f7c966', '#76dad0', '#b9a3ec', '#f9e6b9', '#f98d60'];
 const STORAGE_KEY = 'metaverse-clay-v1';
+const TREE_VIEW_HEIGHT = 640;
+const TREE_TOP_SPACE = 36;
+const treeTiers = count => Math.max(3, Math.ceil(count / 9));
+const treeHeight = count => 121 * treeTiers(count) + 117 + TREE_TOP_SPACE;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const empty = (goal = 2000) => ({ goal, total: 0, mounted: false, seen: [], balls: [], last: '' });
 
@@ -97,25 +101,27 @@ function tierWidth(tier, tiers) {
  return .55 + .45 * Math.pow((tier + 1) / tiers, .7);
 }
 
-function paintTree(ctx, balls, width, height, time, recent = -1, leader = '') {
- const tiers = Math.max(3, Math.ceil(balls.length / 9));
- const naturalHeight = 121 * tiers + 117;
+function paintTree(ctx, balls, width, height, time, recent = -1, leader = '', scroll = null) {
+ const tiers = treeTiers(balls.length);
+ const naturalHeight = treeHeight(balls.length) - TREE_TOP_SPACE;
  const backdrop = ctx.createRadialGradient(width * .48, height * .28, 0, width * .48, height * .37, height * .74);
- backdrop.addColorStop(0, '#23475a');
- backdrop.addColorStop(.5, '#132e41');
- backdrop.addColorStop(1, '#091924');
+ backdrop.addColorStop(0, '#427aca');
+ backdrop.addColorStop(.51, '#285491');
+ backdrop.addColorStop(1, '#203158');
  ctx.fillStyle = backdrop;
  ctx.fillRect(0, 0, width, height);
  ctx.save();
- const scale = Math.min(width / 280, height / naturalHeight);
+ const scale = scroll === null ? Math.min(width / 280, (height - TREE_TOP_SPACE) / naturalHeight) : width / 280;
  const horizontalScale = Math.max(scale, width * .84 / 280);
- const originY = (height - naturalHeight * scale) / 2;
+ const originY = scroll === null
+  ? TREE_TOP_SPACE + (height - TREE_TOP_SPACE - naturalHeight * scale) / 2
+  : TREE_TOP_SPACE - scroll;
  ctx.translate((width - 280 * horizontalScale) / 2, originY);
  ctx.scale(horizontalScale, scale);
  const snowTime = reducedMotion.matches ? 0 : time;
  for (let i = 0; i < Math.min(150, 42 + 5 * tiers); i++) {
   const radius = 1 + (i % 4) * .57;
-  ctx.fillStyle = i % 4 ? '#d6f4e68c' : '#fff0bbbe';
+  ctx.fillStyle = ['#f9e6ffd4', '#e3f9ffb8', '#ffdb9bc9', '#c6ffeeaf'][i % 4];
   ctx.beginPath();
   ctx.arc((i * 137.51) % 280, (i * 59.3 + snowTime * .016) % naturalHeight, radius, 0, Math.PI * 2);
   ctx.fill();
@@ -144,8 +150,8 @@ function paintTree(ctx, balls, width, height, time, recent = -1, leader = '') {
    const branchY = y + row * 26;
    const half = spread * (.46 + row * .18);
    const needles = ctx.createLinearGradient(140 - half, branchY, 153 + half, branchY + 90);
-   needles.addColorStop(0, '#397e62');
-   needles.addColorStop(.37, '#215f49');
+   needles.addColorStop(0, '#58b484');
+   needles.addColorStop(.37, '#338459');
    needles.addColorStop(.78, '#114938');
    needles.addColorStop(1, '#0a3028');
    ctx.fillStyle = needles;
@@ -180,7 +186,7 @@ function paintTree(ctx, balls, width, height, time, recent = -1, leader = '') {
    const x = 140 + (2 * t - 1) * spread * .78;
    const lightY = y + 139 + 64 * t * (1 - t);
    const glow = ctx.createRadialGradient(x, lightY, 0, x, lightY, 10);
-   glow.addColorStop(0, lamp % 3 ? '#ffd68dfa' : '#8ff0dafa');
+   glow.addColorStop(0, ['#ff9ac6', '#ffe5a3', '#abffdc', '#b2daff'][lamp % 4]);
    glow.addColorStop(1, '#ffe9ac00');
    ctx.fillStyle = glow;
    ctx.fillRect(x - 10, lightY - 10, 20, 20);
@@ -209,15 +215,17 @@ function paintTree(ctx, balls, width, height, time, recent = -1, leader = '') {
   const labelWidth = Math.min(width - 16, ctx.measureText(leader).width + 18);
   ctx.fillStyle = '#ffe9bb';
   ctx.beginPath();
-  ctx.roundRect(starX - labelWidth / 2, starY - 7, labelWidth, 18, 6);
+  const labelY = starY - starSize - 22;
+  ctx.roundRect(starX - labelWidth / 2, labelY, labelWidth, 18, 6);
   ctx.fill();
   ctx.fillStyle = '#492621';
-  ctx.fillText(leader, starX, starY + 2, labelWidth - 12);
+  ctx.fillText(leader, starX, labelY + 9, labelWidth - 12);
  }
  balls.forEach((ball, i) => {
   const slot = slots(ball.tier)[ball.slot];
   const x = width / 2 + (slot.x - 140) * horizontalScale * tierWidth(ball.tier, tiers);
   const y = originY + slot.y * scale;
+  if (y < -18 || y > height + 32) return;
   const radius = i === balls.length - 1 && recent >= 0 && !reducedMotion.matches
    ? 12 * scale * Math.min(1, .25 + recent / 320) : 12 * scale;
   ctx.fillStyle = '#e8ce93';
@@ -234,28 +242,24 @@ function paintTree(ctx, balls, width, height, time, recent = -1, leader = '') {
   ctx.strokeStyle = '#fff2c683';
   ctx.lineWidth = .8 * scale;
   ctx.stroke();
+
+  if (!ball.name) return;
+  // Keep labels within their slot so neighbouring names stay separate.
+  const labelWidth = 40 * horizontalScale * tierWidth(ball.tier, tiers);
+  const labelY = y - 19 * scale;
+  const fontSize = 10 * scale;
+  ctx.font = 'bold ' + fontSize + 'px system-ui';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#102826';
+  ctx.lineWidth = 2.5 * scale;
+  ctx.strokeText(ball.name, x, labelY, labelWidth);
+  ctx.fillStyle = '#fff5da';
+  ctx.fillText(ball.name, x, labelY, labelWidth);
  });
  ctx.restore();
 }
-
-function donorPanel(ctx, names, width, count) {
- const height = 27 + Math.ceil(names.length / 2) * 21;
- ctx.fillStyle = '#102c3b';
- ctx.fillRect(0, 0, width, height);
- ctx.fillStyle = '#f8dba3';
- ctx.font = 'bold 13px system-ui';
- ctx.textAlign = 'center';
- ctx.textBaseline = 'middle';
- ctx.fillText(count + (count === 1 ? ' boule offerte' : ' boules offertes'), width / 2, 14);
- ctx.fillStyle = '#fff7e5';
- ctx.font = 'bold 12px system-ui';
- names.forEach((name, index) => {
-  const x = width * (index % 2 ? .75 : .25);
-  ctx.fillText(name, x, 35 + Math.floor(index / 2) * 21, width / 2 - 12);
- });
- return height;
-}
-
 
 export function createClay({ preview, isActive, topDonor = () => '' }) {
  const el = id => document.getElementById(id);
@@ -274,9 +278,7 @@ export function createClay({ preview, isActive, topDonor = () => '' }) {
  let strokes = [];
  let strokeStarted = null;
  let ballAt = 0;
- let cachedBalls;
- let cachedSize = -1;
- let namedDonors = [];
+ let treeScroll = 0;
  const state = () => demo || live;
  function leader() {
   if (!demo) return topDonor();
@@ -287,6 +289,17 @@ export function createClay({ preview, isActive, topDonor = () => '' }) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(live)); return true; }
   catch { el('clayNotice').textContent = 'Sauvegarde locale indisponible.'; return false; }
  };
+ function updateScroll() {
+  const s = state();
+  const max = Math.max(0, treeHeight(s.balls.length) - TREE_VIEW_HEIGHT);
+  treeScroll = Math.min(treeScroll, max);
+  const toggle = el('clayScrollMode');
+  const slider = el('clayScroll');
+  el('clayScrollControls').hidden = !s.mounted || max === 0;
+  el('clayScrollRange').hidden = !toggle.checked;
+  slider.max = max;
+  slider.value = treeScroll;
+ }
  function sync() {
   const s = state();
   el('clayStatus').textContent = money.format(s.total / 100) + ' / ' + money.format(s.goal / 100)
@@ -296,6 +309,7 @@ export function createClay({ preview, isActive, topDonor = () => '' }) {
   el('clayMore').hidden = !demo?.mounted;
   el('clayGoal').disabled = !!demo || live.mounted;
   el('clayTest').textContent = demo ? 'Quitter le test rapide' : 'Lancer le test rapide';
+  updateScroll();
  }
  function add(cents, name, id, test = false) {
   const s = test ? demo : live;
@@ -321,6 +335,7 @@ export function createClay({ preview, isActive, topDonor = () => '' }) {
  function cancelDemo() {
   clearTimeout(demoTimer);
   demo = null;
+  treeScroll = 0;
   demoRemaining = 0;
   demoTotals.clear();
   el('clayNotice').textContent = '';
@@ -371,6 +386,7 @@ export function createClay({ preview, isActive, topDonor = () => '' }) {
   const s = state();
   if (s.total < s.goal || s.mounted) return;
   s.mounted = true;
+  treeScroll = 0;
   strokes = [];
   strokeStarted = null;
   if (demo) {
@@ -400,28 +416,27 @@ export function createClay({ preview, isActive, topDonor = () => '' }) {
   if (!confirm('Effacer l’argile, le total et le sapin de ce stream ?')) return;
   const seen = live.seen;
   live = { ...empty(live.goal), seen };
+  treeScroll = 0;
   strokes = [];
   strokeStarted = null;
   shownProgress = 0;
   persist();
   sync();
  };
+ el('clayScrollMode').onchange = updateScroll;
+ el('clayScroll').oninput = () => { treeScroll = Number(el('clayScroll').value); };
  el('clayExport').onclick = () => {
   const s = state();
   if (!s.mounted) return;
   const canvas = document.createElement('canvas');
-  const names = [...new Set(s.balls.map(ball => ball.name).filter(Boolean))];
-  const nameHeight = 27 + Math.ceil(names.length / 2) * 21;
-  const treeHeight = 121 * Math.max(3, Math.ceil(s.balls.length / 9)) + 117;
-  const scale = Math.min(4, 8192 / (nameHeight + treeHeight));
-  canvas.height = Math.floor((nameHeight + treeHeight) * scale);
-  const imageWidth = Math.max(280, treeHeight * .37);
+  const imageHeight = treeHeight(s.balls.length);
+  const scale = Math.min(4, 8192 / imageHeight);
+  canvas.height = Math.floor(imageHeight * scale);
+  const imageWidth = Math.max(280, imageHeight * .37);
   canvas.width = Math.floor(imageWidth * scale);
   const ctx = canvas.getContext('2d');
   ctx.scale(scale, scale);
-  donorPanel(ctx, names, imageWidth, s.balls.length);
-  ctx.translate(0, nameHeight);
-  paintTree(ctx, s.balls, imageWidth, treeHeight, 0, -1, leader());
+  paintTree(ctx, s.balls, imageWidth, imageHeight, 0, -1, leader());
   const filename = demo ? 'sapin-test.png' : 'sapin-du-live.png';
   canvas.toBlob(blob => {
    if (!blob) return;
@@ -436,6 +451,15 @@ export function createClay({ preview, isActive, topDonor = () => '' }) {
  sync();
  return {
   add,
+  scroll(delta, x, y) {
+   if (!state().mounted || el('clayScrollControls').hidden || !el('clayScrollMode').checked
+    || x < 30 || x > 310 || y < 230 || y > 870) return false;
+   const next = Math.max(0, Math.min(Number(el('clayScroll').max), Math.round(treeScroll + delta)));
+   if (next === treeScroll) return false;
+   treeScroll = next;
+   el('clayScroll').value = treeScroll;
+   return true;
+  },
   simulate(cents, name) {
    if (!demo) {
     demo = empty(live.goal);
@@ -461,16 +485,25 @@ export function createClay({ preview, isActive, topDonor = () => '' }) {
    ctx.save();
    ctx.textAlign = 'left';
    ctx.textBaseline = 'alphabetic';
-   ctx.fillStyle = '#153e3c';
-   ctx.fillRect(18, 100, 504, 110);
-   ctx.fillStyle = '#fff1cc';
+   ctx.fillStyle = '#fff5d9';
+   ctx.beginPath();
+   ctx.roundRect(18, 100, 504, 110, 12);
+   ctx.fill();
+   ctx.strokeStyle = '#e2a145';
+   ctx.lineWidth = 3;
+   ctx.stroke();
+   ctx.fillStyle = '#862442';
    ctx.font = 'bold 28px system-ui';
    ctx.fillText(money.format(s.total / 100) + ' / ' + money.format(s.goal / 100), 32, 141, 460);
-   ctx.fillStyle = '#ffffff26';
+   ctx.fillStyle = '#eddbc1';
    ctx.fillRect(32, 153, 476, 10);
-   ctx.fillStyle = '#fbd57e';
+   const progressColor = ctx.createLinearGradient(32, 153, 508, 153);
+   progressColor.addColorStop(0, '#c52757');
+   progressColor.addColorStop(.52, '#e87830');
+   progressColor.addColorStop(1, '#27946f');
+   ctx.fillStyle = progressColor;
    ctx.fillRect(32, 153, 476 * progress, 10);
-   ctx.fillStyle = '#fff1cc';
+   ctx.fillStyle = '#245445';
    ctx.font = 'bold 15px system-ui';
    const message = s.mounted ? s.balls.length + ' boule(s) · un don, une boule'
     : progress === 1 ? 'Objectif atteint · l’étoile est prête' : 'Chaque don façonne l’argile';
@@ -480,21 +513,12 @@ export function createClay({ preview, isActive, topDonor = () => '' }) {
    ctx.rect(0, 0, 280, 640);
    ctx.clip();
    if (s.mounted) {
-    if (cachedBalls !== s.balls || cachedSize !== s.balls.length) {
-     cachedBalls = s.balls;
-     cachedSize = s.balls.length;
-     namedDonors = [...new Set(s.balls.map(ball => ball.name).filter(Boolean).reverse())];
-    }
-    const pages = Math.max(1, Math.ceil(namedDonors.length / 4));
-    const page = Math.floor(Math.max(0, now - ballAt) / 3400) % pages;
-    const names = namedDonors.slice(page * 4, page * 4 + 4);
-    donorPanel(ctx, names, 280, s.balls.length);
-    ctx.translate(0, 69);
-    paintTree(ctx, s.balls, 280, 571, now, now - ballAt, leader());
+    const scroll = !el('clayScrollControls').hidden && el('clayScrollMode').checked ? treeScroll : null;
+    paintTree(ctx, s.balls, 280, TREE_VIEW_HEIGHT, now, now - ballAt, leader(), scroll);
    } else {
-    ctx.fillStyle = '#ece0c4';
+    ctx.fillStyle = '#fff0d5';
     ctx.fillRect(0, 0, 280, 640);
-    ctx.fillStyle = '#b88360';
+    ctx.fillStyle = '#d8a574';
     ctx.fillRect(0, 380, 280, 260);
     ctx.fillStyle = '#70452a27';
     ctx.beginPath();

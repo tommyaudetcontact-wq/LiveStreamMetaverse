@@ -88,3 +88,45 @@ body:has(.runner-view){background:#FFF1D0;color:#183B46}.runner-view .control-pa
 #clayControls button {display:block;width:100%;margin-top:8px}
 
 #clayControls button[hidden] {display:none}
+
+.clay-view.operator-app,
+.clay-view.operator-app:is(:fullscreen,.operator-view) {
+ background:
+  radial-gradient(ellipse at 8% 6%,#ffdddd 0,transparent 39%),
+  radial-gradient(ellipse at 96% 15%,#c9f8e0 0,transparent 45%),
+  linear-gradient(145deg,#fff9e8,#f8fafa 49%,#e8f5ff);
+}
+.clay-view .stage.clay-mode {
+ background:#d8f5f8;
+ border-color:#b52b4c;
+ box-shadow:0 0 0 3px #ffdc84,0 15px 50px #438f8540;
+}
+.clay-view :is(.brand,.guide h2,.control-panel h1) {color:#992545}
+.clay-view #clayControls {
+ padding:16px;
+ border:1px solid #dfa352;
+ border-radius:16px;
+ background:linear-gradient(145deg,#fff7db,#fffdf4 55%,#e4f8ec);
+ box-shadow:0 7px 22px #a5732e19;
+}
+.clay-view #clayStatus {
+ padding:8px 12px;
+ border-radius:8px;
+ background:#e0f5e9;
+ color:#145343;
+ font-weight:750;
+}
+.clay-view #clayControls button {border-color:#bf8f68;color:#6e293d;background:#fffaf0;}
+.clay-view #clayControls button:hover {background:#fff0c9}
+.clay-view #clayControls :is(#clayMount,#clayExport):enabled {
+ background:#18674f;
+ border-color:#165140;
+ color:#fff9e8;
+}
+.clay-view #clayControls :is(#clayTest,#clayMore):enabled {
+ background:#bd2c53;
+ border-color:#8e2642;
+ color:#fff8ee;
+}
+.clay-view .guide .note {background:#fff1cc;border-color:#deb063;color:#694727}
+#clayScrollRange[hidden] {display:none}

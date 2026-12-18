@@ -1,4 +1,4 @@
-import { createClay } from './assets/clay.js?v=3';
+import { createClay } from './assets/clay.js?v=6';
 const previewMode=typeof location!=='undefined'&&new URLSearchParams(location.search).has('preview');
 const $=id=>document.getElementById(id), canvas=$('game'),ctx=canvas.getContext('2d'),video=$('video');
 const {Engine,Bodies,Body,Composite,Events}=Matter;
@@ -352,12 +352,12 @@ function maskContour(){if(mask===contourMask)return contourPoints;contourMask=ma
 function drawContour(){const t=videoTransform();ctx.save();clipPlayer(ctx,t);ctx.fillStyle='#b5ff6860';ctx.beginPath();for(const p of maskContour()){const x=t.mirror-t.ox-p.x*video.videoWidth*t.scale,y=t.oy+p.y*video.videoHeight*t.scale;ctx.rect(x,y,2,2)}ctx.fill();ctx.restore()}
 function draw(now){if(mode==='clay'){
  ctx.clearRect(0,0,W,H);
- drawChristmas(now,false);
- ctx.fillStyle='#e7f3ed';
+ drawChristmas(now,false,true);
+ ctx.fillStyle='#fff7e1';
  ctx.fillRect(tetrisCamera.x,tetrisCamera.y,tetrisCamera.width,tetrisCamera.height);
  if(stream&&video.readyState>=2)drawCamera();
- drawChristmas(now,true);
- drawBoardSidePanels();
+ drawChristmas(now,true,true);
+ drawBoardSidePanels(true);
  clay.draw(ctx,now);
  drawCameraEditor();
  return;
@@ -382,6 +382,12 @@ canvas.onpointerup=e=>{if(ninjaPointer===e.pointerId){ninjaPointer=null;ninja.ha
 canvas.onpointercancel=()=>{ninjaPointer=null;ninja.hands.delete('mouse');tetrisPointer=null;slingDrag=null;cameraDrag=null;if(held?.who==='mouse')release(false);canvas.style.cursor='crosshair'};
 canvas.addEventListener('lostpointercapture',()=>{ninjaPointer=null;ninja.hands.delete('mouse');tetrisPointer=null;slingDrag=null;cameraDrag=null;canvas.style.cursor='crosshair'});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('wheel',event=>{
+ if(mode!=='clay')return;
+ const p=mousePos(event);
+ const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?640:1);
+ if(clay.scroll(delta,p.x,p.y))event.preventDefault();
+},{passive:false});
 $('cameraZoom').oninput=()=>setCameraZoom(+$('cameraZoom').value/100);
 $('resetCamera').onclick=()=>{cameraPlacement.x=null;cameraPlacement.y=null;setCameraZoom(1)};
 
@@ -451,20 +457,35 @@ $('mode').addEventListener('change',()=>{
 $('mode').addEventListener('change',()=>{const items=document.querySelectorAll('.guide li');if(items.length!==3)return;if(mode==='bubble'){items[0].innerHTML='<b>Charge une couleur</b><p>Chaque cadeau rejoint la file et reçoit une couleur présente dans le tableau.</p>';items[1].innerHTML='<b>Tends vers le bas</b><p>Saisis le cadeau chargé, tire vers le bas et ajuste ton angle.</p>';items[2].innerHTML='<b>Relâche vers le haut</b><p>Relie au moins 3 bulles de même couleur. Les bulles sans lien au plafond tombent.</p>'}if(mode==='pool'){items[0].innerHTML='<b>Accumule les cadeaux</b><p>Chaque don ajoute une balle et des points à son donateur.</p>';items[1].innerHTML='<b>Bouge dans la piscine</b><p>Les balles rebondissent sur le contour de ton corps. Pas besoin de les saisir.</p>';items[2].innerHTML='<b>Célèbre le top 3</b><p>À 100 %, les meilleurs donneurs du tour sont affichés en grand. Nouvelle piscine pour rejouer.</p>';document.querySelector('.mouse').textContent='La webcam active permet les collisions avec ton corps. Sans caméra, les cadeaux s’accumulent quand même.'}});
 
 // Festive decoration uses the existing render loop: no extra timers or physics bodies.
-function drawChristmas(now,front){
+function drawChristmas(now,front,festive=false){
  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches,t=reduced?0:now/1000;
  ctx.save();
  if(!front){
- ctx.fillStyle='#c9edf0';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff1ca';ctx.beginPath();ctx.arc(440,280,63,0,Math.PI*2);ctx.fill();
+ if(festive){
+  const sky=ctx.createLinearGradient(0,0,W,H);
+  sky.addColorStop(0,'#9ee4fb');
+  sky.addColorStop(.5,'#e2f8ef');
+  sky.addColorStop(1,'#fff0bf');
+  ctx.fillStyle=sky;
+ }else ctx.fillStyle='#c9edf0';
+ ctx.fillRect(0,0,W,H);ctx.fillStyle=festive?'#ffde8b':'#fff1ca';ctx.beginPath();ctx.arc(440,280,63,0,Math.PI*2);ctx.fill();
  ctx.fillStyle='#e9f8f2';ctx.beginPath();ctx.moveTo(0,590);ctx.lineTo(150,360);ctx.lineTo(280,590);ctx.lineTo(420,320);ctx.lineTo(W,550);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
- for(let i=0;i<7;i++){const x=i*91-20,y=610+(i%3)*65;ctx.fillStyle=i%2?'#c6e3d8':'#b4d9cd';ctx.beginPath();ctx.moveTo(x,y-150);ctx.lineTo(x-75,y+80);ctx.lineTo(x+75,y+80);ctx.closePath();ctx.fill()}
- for(let i=0;i<5;i++){const x=20+i*115,y=830-(i%2)*15;ctx.fillStyle=['#ecc8ca','#e8dcc0','#c8dfe4'][i%3];ctx.fillRect(x,y,72,70);ctx.fillStyle='#fff8ea';ctx.beginPath();ctx.moveTo(x-9,y);ctx.lineTo(x+36,y-40);ctx.lineTo(x+81,y);ctx.closePath();ctx.fill();ctx.fillStyle='#ffe399';ctx.fillRect(x+12,y+18,15,18);ctx.fillRect(x+44,y+18,15,18);ctx.fillStyle='#c6a4a4';ctx.fillRect(x+30,y+43,17,27)}
+ for(let i=0;i<7;i++){const x=i*91-20,y=610+(i%3)*65;ctx.fillStyle=festive?(i%2?'#8fd7b8':'#6ac3ac'):(i%2?'#c6e3d8':'#b4d9cd');ctx.beginPath();ctx.moveTo(x,y-150);ctx.lineTo(x-75,y+80);ctx.lineTo(x+75,y+80);ctx.closePath();ctx.fill()}
+ for(let i=0;i<5;i++){const x=20+i*115,y=830-(i%2)*15;ctx.fillStyle=(festive?['#ee899c','#ffd082','#84cfde']:['#ecc8ca','#e8dcc0','#c8dfe4'])[i%3];ctx.fillRect(x,y,72,70);ctx.fillStyle='#fff8ea';ctx.beginPath();ctx.moveTo(x-9,y);ctx.lineTo(x+36,y-40);ctx.lineTo(x+81,y);ctx.closePath();ctx.fill();ctx.fillStyle='#ffe399';ctx.fillRect(x+12,y+18,15,18);ctx.fillRect(x+44,y+18,15,18);ctx.fillStyle='#c6a4a4';ctx.fillRect(x+30,y+43,17,27)}
  ctx.fillStyle='#fffaf0';ctx.beginPath();ctx.moveTo(0,908);for(let x=0;x<=W;x+=20)ctx.lineTo(x,908+Math.sin(x*.018)*8);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
  }else{
  // Snow is deliberately sparse in the playing area to keep gestures legible.
  ctx.fillStyle='#ffffff';for(let i=0;i<32;i++){const x=(i*137.3+Math.sin(t*.55+i)*14+W)%W,y=(i*73+t*(13+i%5*5))%H;ctx.globalAlpha=.25+(i%4)*.12;ctx.beginPath();ctx.arc(x,y,1+i%3*.6,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
  ctx.strokeStyle='#245c42';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(0,62);for(let x=0;x<=W;x+=10)ctx.lineTo(x,60+Math.sin(x/W*Math.PI)*24);ctx.stroke();
- for(let i=0;i<18;i++){const x=10+i*31,y=66+Math.sin(x/W*Math.PI)*24;ctx.globalAlpha=.65+.35*Math.sin(t*2+i);ctx.fillStyle=['#ff6475','#ffe38a','#7ce4c5'][i%3];ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
+ for(let i=0;i<18;i++){
+  const x=10+i*31,y=66+Math.sin(x/W*Math.PI)*24;
+  ctx.globalAlpha=.65+.35*Math.sin(t*2+i);
+  const color=(festive?['#ff4274','#ffba40','#55e6a8','#c184ff','#4dcfff']:['#ff6475','#ffe38a','#7ce4c5'])[i%(festive?5:3)];
+  ctx.fillStyle=color;
+  if(festive){ctx.shadowColor=color;ctx.shadowBlur=15;}
+  ctx.beginPath();ctx.arc(x,y,festive?7:4,0,Math.PI*2);ctx.fill();
+ }
+ ctx.shadowBlur=0;ctx.globalAlpha=1;
  // Candy-cane posts and a snow cap frame the court without changing collisions.
  for(const x of [0,W-6]){ctx.fillStyle='#fff4df';ctx.fillRect(x,180,6,720);ctx.fillStyle='#da3b50';for(let y=180;y<900;y+=25)ctx.fillRect(x,y,6,12)}
  ctx.font='22px system-ui';ctx.textAlign='center';ctx.fillText('🎄',24,938);ctx.fillText('🎁',W-24,938);
@@ -694,11 +715,12 @@ $('tttNew').onclick=restartTicTacToe;$('tttPlace').onclick=()=>{const cell=GiftT
 $('tttTestComment').onclick=()=>{const b=tttSelected();if(b)window.hoopReceiveLiveComment({...b.gift.live||{platform:'test',name:b.gift.name},comment:$('tttCell').value})};
 $('mode').addEventListener('change',()=>{if(mode==='tictactoe'){$('tower').textContent='Nouvelle manche';document.querySelector('.guide h2').innerHTML='Toi contre<br>les donateurs.';const items=document.querySelectorAll('.guide li');items[0].innerHTML='<b>Un don, un coup</b><p>Chaque don permet au spectateur de placer un O.</p>';items[1].innerHTML='<b>Annonce la case</b><p>Le donateur écrit A1 à C3 sur TikTok. Tu peux aussi sélectionner son don et placer le jeton manuellement.</p>';items[2].innerHTML='<b>Aligne trois X</b><p>Après son O, place ton X à la souris. Une case occupée garde le don en attente. Nouvelle manche conserve les dons inutilisés.</p>';document.querySelector('.note').textContent='Un don donne un O. Son auteur commente A1 à C3. Les commentaires TikTok sont automatiques; Facebook se place manuellement. Tu joues les X à la souris.';document.querySelector('.mouse').textContent='Clique une case pour jouer ton X ou placer le O du donateur sélectionné. Une case occupée garde son don en attente.'}});
 
-function drawBoardSidePanels(){ctx.save();ctx.textBaseline='alphabetic'; const cam=tetrisCamera;ctx.strokeStyle='#fff9ed';ctx.lineWidth=4;ctx.strokeRect(cam.x-2,cam.y-2,cam.width+4,cam.height+4);
+function drawBoardSidePanels(festive=false){ctx.save();ctx.textBaseline='alphabetic'; const cam=tetrisCamera;ctx.strokeStyle='#fff9ed';ctx.lineWidth=4;ctx.strokeRect(cam.x-2,cam.y-2,cam.width+4,cam.height+4);
  if(!stream){ctx.textAlign='center';ctx.fillStyle='#28594c';ctx.font='bold 20px system-ui';ctx.fillText('Ta caméra',cam.x+cam.width/2,cam.y+142);ctx.font='15px system-ui';ctx.fillText('Active ta webcam',cam.x+cam.width/2,cam.y+173);ctx.fillText('9:16',cam.x+cam.width/2,cam.y+201)}
- const panel=tetrisRanking;ctx.fillStyle='#16483f';ctx.fillRect(panel.x,panel.y,panel.width,panel.height);ctx.textAlign='left';ctx.fillStyle='#ffe3a1';ctx.font='bold 17px system-ui';ctx.fillText('TOP DONATEURS',panel.x+12,panel.y+29);ctx.font='13px system-ui';ctx.fillStyle='#fff3d3';ctx.fillText('Valeur cumulée des dons',panel.x+12,panel.y+50,panel.width-24);
- const top=topDonors();if(!top.length){ctx.fillStyle='#fff5df';ctx.font='15px system-ui';ctx.fillText('Les premiers dons',panel.x+12,panel.y+96);ctx.fillText('ouvrent le classement.',panel.x+12,panel.y+119,panel.width-24)}
- top.forEach((r,i)=>{const yy=panel.y+88+i*67;ctx.fillStyle=['#ffdf8a','#e0ece6','#f4c2a2'][i];ctx.font='bold 17px system-ui';ctx.fillText((i+1)+'. '+r.name,panel.x+12,yy,panel.width-24);ctx.font='14px system-ui';ctx.fillStyle='#fff5df';ctx.fillText(r.value+' points de dons',panel.x+12,yy+24,panel.width-24)});ctx.restore();}
+ const panel=tetrisRanking;ctx.fillStyle=festive?'#fff2ce':'#16483f';ctx.fillRect(panel.x,panel.y,panel.width,panel.height);
+ if(festive){ctx.strokeStyle='#d88d45';ctx.lineWidth=3;ctx.strokeRect(panel.x,panel.y,panel.width,panel.height);}ctx.textAlign='left';ctx.fillStyle=festive?'#912b46':'#ffe3a1';ctx.font='bold 17px system-ui';ctx.fillText('TOP DONATEURS',panel.x+12,panel.y+29);ctx.font='13px system-ui';ctx.fillStyle=festive?'#174a41':'#fff3d3';ctx.fillText('Valeur cumulée des dons',panel.x+12,panel.y+50,panel.width-24);
+ const top=topDonors();if(!top.length){ctx.fillStyle=festive?'#174a41':'#fff5df';ctx.font='15px system-ui';ctx.fillText('Les premiers dons',panel.x+12,panel.y+96);ctx.fillText('ouvrent le classement.',panel.x+12,panel.y+119,panel.width-24)}
+ top.forEach((r,i)=>{const yy=panel.y+88+i*67;ctx.fillStyle=(festive?['#922645','#1b6051','#895223']:['#ffdf8a','#e0ece6','#f4c2a2'])[i];ctx.font='bold 17px system-ui';ctx.fillText((i+1)+'. '+r.name,panel.x+12,yy,panel.width-24);ctx.font='14px system-ui';ctx.fillStyle=festive?'#174a41':'#fff5df';ctx.fillText(r.value+' points de dons',panel.x+12,yy+24,panel.width-24)});ctx.restore();}
 
 $('tttAlerts').onclick=e=>{const button=e.target.closest('[data-ttt-donor]');if(!button)return;$('tttDonor').value=button.dataset.tttDonor;tttMessage='Choisis une case libre pour '+(tttSelected()?.gift.name||'ce donateur');};
 
@@ -753,6 +775,7 @@ $('mode').addEventListener('change',()=>{
  const active=mode==='clay';
  clay.switchMode(active);
  $('stage').classList.toggle('clay-mode',active);
+ $('controlRoot').classList.toggle('clay-view',active);
  if(!active)return;
  $('tower').hidden=true;
  document.querySelector('.guide h2').textContent='Jeu de l’argile';
