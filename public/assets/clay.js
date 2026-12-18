@@ -57,11 +57,11 @@ function paintStar(ctx, x, y, radius, progress) {
  ctx.restore();
 }
 
-function hand(ctx, x, y, mirror, press) {
+function hand(ctx, x, y, mirror, press, idleTilt) {
  ctx.save();
  ctx.translate(x, y);
  ctx.scale(mirror, 1);
- ctx.rotate(-.16 + press * .18);
+ ctx.rotate(-.16 + press * .18 + idleTilt);
  const skin = ctx.createLinearGradient(0, -35, 0, 48);
  skin.addColorStop(0, '#ffdbb5');
  skin.addColorStop(1, '#c17f61');
@@ -543,15 +543,22 @@ export function createClay({ preview, isActive, topDonor = () => '' }) {
     ctx.fill();
     if (strokeStarted === null && strokes.length) strokeStarted = now;
     const phase = strokeStarted === null ? 0 : Math.min(1, (now - strokeStarted) / 590);
-    const press = reducedMotion.matches ? 0 : Math.sin(phase * Math.PI);
+    const allowsMotion = !reducedMotion.matches;
+    const press = allowsMotion ? Math.sin(phase * Math.PI) : 0;
+    const breath = now * 2 * Math.PI / 4200;
+    const idleWeight = allowsMotion ? 1 - .82 * press : 0;
+    const leftSway = Math.sin(breath) * idleWeight;
+    const rightSway = Math.sin(breath - .4) * idleWeight;
     const shape = strokes.length ? shownProgress + (strokes[0] - shownProgress) * phase : progress;
     if (phase === 1) {
      shownProgress = strokes.shift();
      strokeStarted = null;
     }
     paintStar(ctx, 140, 334 + press * 6, 100 - press * 5, shape);
-    hand(ctx, 8 + press * 45, 270 + press * 36, 1, press);
-    hand(ctx, 272 - press * 43, 413 - press * 28, -1, press);
+    hand(ctx, 8 + press * 45 + leftSway * 1.8, 270 + press * 36 - leftSway * 4,
+     1, press, leftSway * .025);
+    hand(ctx, 272 - press * 43 - rightSway * 1.8, 413 - press * 28 - rightSway * 3.6,
+     -1, press, rightSway * .027);
     ctx.fillStyle = '#643f33';
     ctx.beginPath();
     ctx.roundRect(16, 534, 248, 56, 8);
