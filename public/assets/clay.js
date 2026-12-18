@@ -8,7 +8,7 @@ const TREE_DETAIL_SCALE = 1.12;
 const treeTiers = count => Math.max(TREE_START_TIERS, Math.ceil(count / 9));
 const treeHeight = count => 121 * treeTiers(count) + 117 + TREE_TOP_SPACE;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const empty = (goal = 2000) => ({ goal, total: 0, mounted: false, seen: [], balls: [], last: '' });
+const empty = (goal = 2000) => ({ goal, total: 0, mounted: false, seen: [], waitingDonors: [], balls: [], last: '' });
 
 function slots(tier) {
  const result = [];
@@ -269,7 +269,11 @@ export function createClay({ preview, isActive, topDonor = () => '' }) {
  const el = id => document.getElementById(id);
  const read = () => {
   if (preview) return empty();
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || empty(); }
+  try {
+   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+   if (!saved) return empty();
+   return { ...saved, waitingDonors: Array.isArray(saved.waitingDonors) ? saved.waitingDonors : [] };
+  }
   catch { return empty(); }
  };
  let live = read();
@@ -308,13 +312,21 @@ export function createClay({ preview, isActive, topDonor = () => '' }) {
  function sync() {
   const s = state();
   el('clayStatus').textContent = money.format(s.total / 100) + ' / ' + money.format(s.goal / 100)
-   + (s.mounted ? ' · ' + s.balls.length + ' boule(s)' : '');
+   + (s.mounted ? ' · ' + s.balls.length + ' boule(s)' : ' · ' + s.waitingDonors.length + ' don(s) en réserve');
   el('clayMount').disabled = s.total < s.goal || s.mounted;
   el('clayExport').disabled = !s.mounted;
   el('clayMore').hidden = !demo?.mounted;
   el('clayGoal').disabled = !!demo || live.mounted;
   el('clayTest').textContent = demo ? 'Quitter le test rapide' : 'Lancer le test rapide';
   updateScroll();
+ }
+ function addOrnament(s, name) {
+  const tier = Math.floor(s.balls.length / 9);
+  const taken = new Set(s.balls.slice(tier * 9).map(ball => ball.slot));
+  const available = slots(tier).map((_, index) => index).filter(index => !taken.has(index));
+  const slot = available[Math.floor(Math.random() * available.length)];
+  const color = colors[Math.floor(Math.random() * colors.length)];
+  s.balls.push({ tier, slot, color, name });
  }
  function add(cents, name, id, test = false) {
   const s = test ? demo : live;
@@ -324,15 +336,11 @@ export function createClay({ preview, isActive, topDonor = () => '' }) {
   if (test) demoTotals.set(name, (demoTotals.get(name) || 0) + cents);
   s.last = name;
   if (s.mounted) {
-   const tier = Math.floor(s.balls.length / 9);
-   const available = slots(tier).map((_, index) => index).filter(index =>
-    !s.balls.slice(tier * 9).some(ball => ball.slot === index));
-   const slot = available[Math.floor(Math.random() * available.length)];
-   const color = colors[Math.floor(Math.random() * colors.length)];
-   s.balls.push({ tier, slot, color, name });
+   addOrnament(s, name);
    if (s === state()) ballAt = performance.now();
-  } else if (s === state() && isActive()) {
-   strokes.push(Math.min(1, s.total / s.goal));
+  } else {
+   s.waitingDonors.push(name);
+   if (s === state() && isActive()) strokes.push(Math.min(1, s.total / s.goal));
   }
   if (!test) persist();
   sync();
@@ -390,7 +398,10 @@ export function createClay({ preview, isActive, topDonor = () => '' }) {
  el('clayMount').onclick = () => {
   const s = state();
   if (s.total < s.goal || s.mounted) return;
+  for (const name of s.waitingDonors) addOrnament(s, name);
+  s.waitingDonors = [];
   s.mounted = true;
+  if (s.balls.length) ballAt = performance.now();
   treeScroll = 0;
   strokes = [];
   strokeStarted = null;

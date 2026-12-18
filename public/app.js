@@ -1,4 +1,4 @@
-import { createClay } from './assets/clay.js?v=7';
+import { createClay } from './assets/clay.js?v=8';
 const previewMode=typeof location!=='undefined'&&new URLSearchParams(location.search).has('preview');
 const $=id=>document.getElementById(id), canvas=$('game'),ctx=canvas.getContext('2d'),video=$('video');
 const {Engine,Bodies,Body,Composite,Events}=Matter;
@@ -782,7 +782,7 @@ $('mode').addEventListener('change',()=>{
  const [goal,star,tree]=document.querySelectorAll('.guide li');
  goal.innerHTML='<b>Façonne l’argile</b><p>Chaque don fait avancer l’objectif du stream.</p>';
  star.innerHTML='<b>Pose l’étoile</b><p>Ajoute l’étoile sur le sapin depuis la régie une fois l’objectif atteint.</p>';
- tree.innerHTML='<b>Décore le sapin</b><p>Chaque nouveau don ajoute une boule. Télécharge le sapin en PNG.</p>';
+ tree.innerHTML='<b>Décore le sapin</b><p>Tes dons en réserve deviennent des boules. Chaque nouveau don ajoute une boule.</p>';
  document.querySelector('.note').textContent='La partie reste enregistrée sur ce navigateur.';
  document.querySelector('.mouse').textContent='Lance le test rapide pour essayer les deux phases avec de faux dons.';
 });

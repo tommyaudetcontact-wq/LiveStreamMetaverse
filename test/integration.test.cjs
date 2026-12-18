@@ -387,25 +387,31 @@ vm.runInContext(`
   if(snapshot().total!==1000||!$('clayMount').disabled)throw Error('Clay gift deduplication');
   gift('star','Faux don');
   if(snapshot().total!==1000)throw Error('Clay test touched live total');
-  window.hoopReceiveLiveGift({...first,id:'clay-integration-2',platform:'facebook'});
+  window.hoopReceiveLiveGift({...first,id:'clay-integration-2',platform:'facebook',name:'Alex'});
   if(snapshot().total!==2000)throw Error('Clay Facebook gift during demo');
   $('clayTest').onclick();
   if($('clayMount').disabled)throw Error('Clay goal reached while testing');
+  window.hoopReceiveLiveGift({...first,id:'clay-integration-3',name:'Jo',amountCents:100});
+  if(snapshot().waitingDonors.join(',')!=='Camille,Alex,Jo')throw Error('Clay reserve lost a donor or added a duplicate');
+  const restored=createClay({preview:false,isActive:()=>true});
   $('clayMount').onclick();
-  for(let i=0;i<30;i++){
-   window.hoopReceiveLiveGift({...first,id:'clay-ball-'+i,amountCents:100});
-  }
+  $('clayMount').onclick();
+  if(snapshot().total!==2100||snapshot().waitingDonors.length||
+   snapshot().balls.map(ball=>ball.name).join(',')!=='Camille,Alex,Jo')throw Error('Clay mount did not convert saved gifts exactly once');
+  restored.add(100,'Jo','clay-integration-3');
+  if(snapshot().balls.length!==3)throw Error('Clay replay after mount added a duplicate');
+  for(let i=0;i<27;i++)restored.add(100,'Camille','clay-ball-'+i);
   const {balls,mounted}=snapshot();
-  if(!mounted||balls.length!==30||balls.at(-1).tier!==3||balls.some(ball=>ball.name!=='Camille'))throw Error('Clay tree tier expansion');
+  if(!mounted||balls.length!==30||balls.at(-1).tier!==3)throw Error('Clay tree tier expansion');
   if(new Set(balls.map(ball=>ball.tier+':'+ball.slot)).size!==30)throw Error('Overlapping ornaments');
-  createClay({preview:false,isActive:()=>true});
+  const reopened=createClay({preview:false,isActive:()=>true});
   if($('clayExport').disabled)throw Error('Clay tree restoration');
   if($('clayScrollControls').hidden)throw Error('Clay view choices missing after first new tier');
   $('clayScrollMode').checked=true;
   $('clayScrollMode').onchange();
-  if(!clay.scroll(1000,170,400)||Number($('clayScroll').value)!==Number($('clayScroll').max))throw Error('Clay scroll cannot reach bottom');
+  if(!reopened.scroll(1000,170,400)||Number($('clayScroll').value)!==Number($('clayScroll').max))throw Error('Clay scroll cannot reach bottom');
   $('clayScrollMode').checked=false;
   $('clayFitMode').onchange();
-  if(!$('clayScrollRange').hidden||clay.scroll(-1000,170,400))throw Error('Clay full view should not scroll');
+  if(!$('clayScrollRange').hidden||reopened.scroll(-1000,170,400))throw Error('Clay full view should not scroll');
   }
 `,sandbox);
