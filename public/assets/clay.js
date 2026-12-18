@@ -331,6 +331,9 @@ export function createClay({ preview, isActive }) {
     : progress === 1 ? 'Objectif atteint · l’étoile est prête' : 'Chaque don façonne l’argile';
    ctx.fillText((demo ? 'TEST · ' : '') + message, 32, 188, 476);
    ctx.translate(30, 230);
+   ctx.beginPath();
+   ctx.rect(0, 0, 280, 640);
+   ctx.clip();
    if (s.mounted) paintTree(ctx, s.balls, 280, 640, now, now - ballAt);
    else {
     ctx.fillStyle = '#ece0c4';
