@@ -1,0 +1,10 @@
+{
+  "background": {
+    "file": "north-pole.webp",
+    "source": "Original image generated with OpenAI ImageGen for LiveStream Metaverse",
+    "direction": "Outlined 2D cartoon, North Pole village, open blue sky, horizontal mirrored repetition",
+    "size": [1774, 887]
+  },
+  "characters": "Original articulated Santa and elf drawn in canvas; Matter.js rigid bodies and constraints",
+  "voices": "Two original recordings supplied by the project owner, split into ten utterances each; shared peak attenuation preserves the recorded progression"
+}

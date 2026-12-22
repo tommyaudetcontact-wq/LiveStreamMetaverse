@@ -1,0 +1,146 @@
+{
+  "noel": [
+    {
+      "file": "noel-01.mp3",
+      "duration": 0.793,
+      "sourceStart": 0.362,
+      "sourceEnd": 1.155,
+      "peakDb": -6.78
+    },
+    {
+      "file": "noel-02.mp3",
+      "duration": 0.793,
+      "sourceStart": 1.712,
+      "sourceEnd": 2.505,
+      "peakDb": -12.04
+    },
+    {
+      "file": "noel-03.mp3",
+      "duration": 0.843,
+      "sourceStart": 3.062,
+      "sourceEnd": 3.905,
+      "peakDb": -7.27
+    },
+    {
+      "file": "noel-04.mp3",
+      "duration": 0.893,
+      "sourceStart": 4.312,
+      "sourceEnd": 5.205,
+      "peakDb": -2.82
+    },
+    {
+      "file": "noel-05.mp3",
+      "duration": 0.863,
+      "sourceStart": 5.572,
+      "sourceEnd": 6.435,
+      "peakDb": -7.7
+    },
+    {
+      "file": "noel-06.mp3",
+      "duration": 1.013,
+      "sourceStart": 6.872,
+      "sourceEnd": 7.885,
+      "peakDb": -1.11
+    },
+    {
+      "file": "noel-07.mp3",
+      "duration": 0.953,
+      "sourceStart": 8.162,
+      "sourceEnd": 9.115,
+      "peakDb": -2.17
+    },
+    {
+      "file": "noel-08.mp3",
+      "duration": 0.963,
+      "sourceStart": 9.472,
+      "sourceEnd": 10.435,
+      "peakDb": -4.9
+    },
+    {
+      "file": "noel-09.mp3",
+      "duration": 1.063,
+      "sourceStart": 10.802,
+      "sourceEnd": 11.865,
+      "peakDb": -5.46
+    },
+    {
+      "file": "noel-10.mp3",
+      "duration": 1.733,
+      "sourceStart": 12.162,
+      "sourceEnd": 13.895,
+      "peakDb": -3.05
+    }
+  ],
+  "fetes": [
+    {
+      "file": "fetes-01.mp3",
+      "duration": 1.183,
+      "sourceStart": 0.292,
+      "sourceEnd": 1.475,
+      "peakDb": -9.27
+    },
+    {
+      "file": "fetes-02.mp3",
+      "duration": 1.113,
+      "sourceStart": 2.252,
+      "sourceEnd": 3.365,
+      "peakDb": -9.23
+    },
+    {
+      "file": "fetes-03.mp3",
+      "duration": 1.103,
+      "sourceStart": 4.052,
+      "sourceEnd": 5.155,
+      "peakDb": -11.25
+    },
+    {
+      "file": "fetes-04.mp3",
+      "duration": 1.133,
+      "sourceStart": 5.842,
+      "sourceEnd": 6.975,
+      "peakDb": -11.95
+    },
+    {
+      "file": "fetes-05.mp3",
+      "duration": 1.223,
+      "sourceStart": 7.672,
+      "sourceEnd": 8.895,
+      "peakDb": -7.5
+    },
+    {
+      "file": "fetes-06.mp3",
+      "duration": 1.303,
+      "sourceStart": 9.512,
+      "sourceEnd": 10.815,
+      "peakDb": -4.89
+    },
+    {
+      "file": "fetes-07.mp3",
+      "duration": 1.483,
+      "sourceStart": 11.302,
+      "sourceEnd": 12.785,
+      "peakDb": -2.12
+    },
+    {
+      "file": "fetes-08.mp3",
+      "duration": 1.573,
+      "sourceStart": 13.072,
+      "sourceEnd": 14.645,
+      "peakDb": -2.16
+    },
+    {
+      "file": "fetes-09.mp3",
+      "duration": 1.633,
+      "sourceStart": 15.102,
+      "sourceEnd": 16.735,
+      "peakDb": -1.11
+    },
+    {
+      "file": "fetes-10.mp3",
+      "duration": 1.733,
+      "sourceStart": 17.202,
+      "sourceEnd": 18.935,
+      "peakDb": -2.99
+    }
+  ]
+}

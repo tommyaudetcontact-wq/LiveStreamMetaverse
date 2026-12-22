@@ -15,7 +15,27 @@ vm.runInContext(fs.readFileSync(sourceRoot+'assets/finger-tracking.js','utf8'),s
 vm.runInContext(fs.readFileSync(sourceRoot+'assets/tic-tac-toe.js','utf8'),sandbox);
 sandbox.matchMedia=()=>({matches:false});
 sandbox.createClay=vm.runInContext('(()=>{'+fs.readFileSync(sourceRoot+'assets/clay.js','utf8').replace('export function createClay','function createClay')+';return createClay;})()',sandbox);
-vm.runInContext(fs.readFileSync(sourceRoot+'app.js','utf8').replace(/^import[^\n]+\n/,''),sandbox);
+sandbox.URL=URL;
+sandbox.structuredClone=structuredClone;
+sandbox.Image=class { constructor(){this.complete=false;} };
+const santaSource=fs.readFileSync(sourceRoot+'assets/santa-game.mjs','utf8')
+ .replace(/export /g,'').replaceAll('import.meta.url',"'http://test/assets/santa-game.mjs'");
+Object.assign(sandbox,vm.runInContext('(()=>{'+santaSource+';return {SantaGame,SantaVoices,drawSantaGame};})()',sandbox));
+vm.runInContext(fs.readFileSync(sourceRoot+'app.js','utf8').replace(/^import[^\n]+\n/gm,''),sandbox);
+vm.runInContext(`
+ mode='santa';
+ const santaEvent={id:'santa-integration',platform:'tiktok',value:100,name:'Donatrice',isTest:true};
+ if(!window.hoopReceiveLiveGift(santaEvent))throw Error('Santa rejected live donation');
+ if(santa.pending!==1||santa.state.queue[0].profile.cents!==100)throw Error('Santa amount or identity lost');
+ window.hoopReceiveLiveGift(santaEvent);
+ if(santa.pending!==1)throw Error('Santa duplicate donation');
+ giftReserve.push(...santa.releaseWaiting());
+ if(giftReserve.length!==1||giftReserve[0].creditId!==santaEvent.id)throw Error('Santa reserve release');
+ restoreReserve();
+ if(giftReserve.length||santa.pending!==1)throw Error('Santa reserve restore');
+ santa.releaseWaiting();
+ mode='basket';
+`,sandbox);
 vm.runInContext(`
 gift('rose');gift('heart');gift('star');
 if(!(gifts[0].mass<gifts[1].mass&&gifts[1].mass<gifts[2].mass))throw Error('Mass ordering');

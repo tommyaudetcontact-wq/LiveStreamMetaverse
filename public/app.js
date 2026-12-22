@@ -1,4 +1,5 @@
 import { createClay } from './assets/clay.js?v=9';
+import { SantaGame, SantaVoices, drawSantaGame } from './assets/santa-game.mjs?v=1';
 const previewMode=typeof location!=='undefined'&&new URLSearchParams(location.search).has('preview');
 const $=id=>document.getElementById(id), canvas=$('game'),ctx=canvas.getContext('2d'),video=$('video');
 const {Engine,Bodies,Body,Composite,Events}=Matter;
@@ -26,6 +27,10 @@ const clay = createClay({
  isActive: () => mode === 'clay',
  topDonor: () => topDonors()[0]?.name || ''
 });
+const santaVoices = new SantaVoices();
+const santa = new SantaGame({ Matter, voices: santaVoices, storage: previewMode ? null : localStorage });
+const santaBackground = new Image();
+santaBackground.src = 'assets/santa/north-pole.webp';
 const runner=new WatchRunner.Game();let runnerGiftRevision='';const runnerKeys=new Set();
 const ninja=new GiftNinja.Game();let ninjaPointer=null,ninjaFingerSerial=0;const ninjaFingerTracks=new Map();
 const tetris=new GiftTetris.Board();let tetrisGift=null,tetrisUndo=null,tetrisClock=0,tetrisPointer=null,tetrisPinch=false,tetrisGripX=0,tetrisPieceX=0;
@@ -61,10 +66,10 @@ const donationRates={tiktok:1,facebook:1};try{const rates=JSON.parse(localStorag
 let giftReserve=[];try{const saved=JSON.parse(localStorage.getItem('hoop-live-reserve-v1')||'[]');if(Array.isArray(saved))giftReserve=saved.filter(g=>types[g.type]&&typeof g.name==='string'&&g.creditId&&g.profile).slice(0,5000)}catch{}
 function persistGiftReserve(){if(previewMode)return;try{localStorage.setItem('hoop-live-reserve-v1',JSON.stringify(giftReserve))}catch{}}
 
-function restoreReserve(){while(mode!=='clay'&&mode!=='runner'&&mode!=='camera'&&mode!=='nova'&&mode!=='comic'&&giftReserve.length&&!(mode==='pool'&&pool.full)&&gifts.filter(b=>b.gift.state!=='flying').length<(mode==='pool'?200:30)){const next=giftReserve[0];if(!gift(next.type,next.name,next.live,next.creditId,next.profile))break;giftReserve.shift()}persistGiftReserve()}
-function switchMode(next){handGuard.reset();if(mode==='runner'){runner.paused=true;runner.setMove(0);runnerKeys.clear();}
+function restoreReserve(){if(mode==='santa'){while(giftReserve.length){const entry=giftReserve[0];if(!santa.add(entry))break;giftReserve.shift()}persistGiftReserve();return;}while(mode!=='clay'&&mode!=='runner'&&mode!=='camera'&&mode!=='nova'&&mode!=='comic'&&giftReserve.length&&!(mode==='pool'&&pool.full)&&gifts.filter(b=>b.gift.state!=='flying').length<(mode==='pool'?200:30)){const next=giftReserve[0];if(!gift(next.type,next.name,next.live,next.creditId,next.profile))break;giftReserve.shift()}persistGiftReserve()}
+function switchMode(next){handGuard.reset();if(mode==='santa'){giftReserve=[...santa.releaseWaiting(),...giftReserve];persistGiftReserve();santa.setActive(false);}if(mode==='runner'){runner.paused=true;runner.setMove(0);runnerKeys.clear();}
  const waiting=gifts.filter(b=>b.gift.state!=='flying').map(b=>({type:b.gift.type,name:b.gift.name,live:b.gift.live,creditId:b.gift.creditId,profile:b.gift.profile}));
- giftReserve=[...waiting,...giftReserve];persistGiftReserve();cameraViews[cameraViewKey(mode)]=cameraPlacement;cameraPlacement=cameraViews[cameraViewKey(next)];mode=next;W=next==='ninja'?960:540;H=next==='ninja'?540:960;canvas.width=W;canvas.height=H;$('controlRoot').classList?.toggle('ninja-view',next==='ninja');$('stage').classList?.toggle('ninja-mode',next==='ninja');$('cameraZoom').value=Math.round(cameraPlacement.zoom*100);$('cameraZoomValue').textContent=Math.round(cameraPlacement.zoom*100)+' %';clear();restoreReserve();
+ giftReserve=[...waiting,...giftReserve];persistGiftReserve();cameraViews[cameraViewKey(mode)]=cameraPlacement;cameraPlacement=cameraViews[cameraViewKey(next)];mode=next;W=next==='ninja'?960:540;H=next==='ninja'?540:960;canvas.width=W;canvas.height=H;$('controlRoot').classList?.toggle('ninja-view',next==='ninja');$('stage').classList?.toggle('ninja-mode',next==='ninja');$('cameraZoom').value=Math.round(cameraPlacement.zoom*100);$('cameraZoomValue').textContent=Math.round(cameraPlacement.zoom*100)+' %';clear();restoreReserve();santa.setActive(mode==='santa');
  const stage=$('stage');stage.classList?.remove('christmas-switch');void stage.offsetWidth;stage.classList?.add('christmas-switch');
 }
 function gift(type='rose',name=$('name').value,live=null,creditId=null,profile=null){
@@ -79,6 +84,7 @@ function gift(type='rose',name=$('name').value,live=null,creditId=null,profile=n
  if(mode==='comic'&&window.comicReceiveGift){const e=live||{id:'comic-manual-'+crypto.randomUUID(),platform:'test',name,value:1,isTest:true};const ok=window.comicReceiveGift(e,profile||GiftTiers.describe(live,donationRates,type));creditDonor(e.id||'live-'+e.sequence,name,e.value,!!e.isTest);return ok;}
  profile??=GiftTiers.describe(live,donationRates,type);type=profile.type;
  const freshDonation=creditId==null;creditId??=live?.id||(Number.isFinite(live?.sequence)?'live-'+live.sequence:'manual-'+(++donorSerial));
+ if(mode==='santa'){const accepted=santa.add({type,name,live:live?{...live}:null,creditId,profile});if(accepted)creditDonor(creditId,name,live?.value??types[type].value,!!live?.isTest);return accepted;}
  if(mode==='runner'||mode==='camera'||mode==='nova'){giftReserve.push({type,name,live:live?{...live}:null,creditId,profile});persistGiftReserve();creditDonor(creditId,name,live?.value??types[type].value,!!live?.isTest);toast(mode==='runner'?'⌚ '+name+' offre une montre !':'🎁 Cadeau conservé pour le prochain jeu.');return true}
  if(mode==='pool'&&pool.full){toast('Piscine pleine ! Lance une nouvelle piscine pour continuer.');return}
  if(gifts.filter(b=>b.gift.state!=='flying').length>=(mode==='pool'?200:30)){toast('File pleine : lance un cadeau avant d’en ajouter.');return}
@@ -155,7 +161,7 @@ function updateEnemies(){
 }
 function burst(x,y,color){for(let i=0;i<25;i++)particles.push({x,y,vx:(Math.random()-.5)*7,vy:-Math.random()*7,life:70,color})}
 function acquire(x,y,who){
- if(held||mode==='clay'||mode==='runner'||mode==='pool'||mode==='camera'||mode==='tetris'||mode==='ninja'||mode==='nova'||mode==='comic'||mode==='tictactoe'||cameraEditing()||slingDrag)return;
+ if(held||mode==='santa'||mode==='clay'||mode==='runner'||mode==='pool'||mode==='camera'||mode==='tetris'||mode==='ninja'||mode==='nova'||mode==='comic'||mode==='tictactoe'||cameraEditing()||slingDrag)return;
  if(isSlingMode()&&(won||mode==='bubble'&&bubble.lost)){toast(mode==='bubble'&&bubble.lost?'Nouveau tableau pour rejouer.':'Niveau réussi · le suivant arrive…');return}
  const available=isSlingMode()?(sling.loaded?[sling.loaded]:[]):gifts.filter(b=>performance.now()>b.gift.cooldown);
  const b=available.sort((a,b)=>Math.hypot(a.position.x-x,a.position.y-y)-Math.hypot(b.position.x-x,b.position.y-y))[0];
@@ -234,12 +240,12 @@ function animateHeld(now){
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function playerSize(){return clamp((+$('playerSize').value||45)/100,.25,1)}
 const cameraViews={games:{x:null,y:null,zoom:1},tetris:{x:null,y:null,zoom:1},ninja:{x:null,y:null,zoom:1}};let cameraPlacement=cameraViews.games;let cameraDrag=null;
-function cameraViewKey(mode){return mode==='ninja'?'ninja':(mode==='clay'||mode==='tetris'||mode==='tictactoe'||mode==='nova'||mode==='comic'||mode==='runner')?'tetris':'games'}
+function cameraViewKey(mode){return mode==='ninja'?'ninja':(mode==='santa'||mode==='clay'||mode==='tetris'||mode==='tictactoe'||mode==='nova'||mode==='comic'||mode==='runner')?'tetris':'games'}
 function cameraEditing(){return cameraDrag!==null}
 function cameraHit(p){if(!stream||video.readyState<2)return false;const t=videoTransform();if(p.x<t.left||p.x>t.left+t.bw||p.y<t.top||p.y>t.top+t.bh)return false;if(mode==='camera'||mode==='ninja'||!$('cutout').checked||!mask)return true;const u=(t.mirror-p.x-t.ox)/((video.videoWidth||1280)*t.scale),v=(p.y-t.oy)/((video.videoHeight||720)*t.scale);if(u<0||u>1||v<0||v>1)return false;return mask[Math.min(maskH-1,Math.max(0,Math.floor(v*maskH)))*maskW+Math.min(maskW-1,Math.max(0,Math.floor(u*maskW)))]>.4}
 function baseVideoTransform(){if(mode==='camera'||mode==='ninja'){const vw=video.videoWidth||1280,vh=video.videoHeight||720,scale=Math.min(W/vw,H/vh),bw=vw*scale,bh=vh*scale,left=(W-bw)/2,top=(H-bh)/2;return{scale,ox:left,oy:top,left,top,bw,bh,mirror:2*left+bw}}const size=playerSize(),vw=video.videoWidth||1280,vh=video.videoHeight||720,bw=W*size,bh=Math.min(H*size,bw*vh/vw),left=24*(1-size),top=floor-bh,mirror=2*left+bw;const scale=Math.min(bw/vw,bh/vh);return {scale,ox:left+(bw-vw*scale)/2,oy:top+(bh-vh*scale)/2,left,top,bw,bh,mirror}}
 function videoTransform(){
- if(mode==='clay'||mode==='tetris'||mode==='tictactoe'||mode==='nova'||mode==='comic'||mode==='runner'){
+ if(mode==='santa'||mode==='clay'||mode==='tetris'||mode==='tictactoe'||mode==='nova'||mode==='comic'||mode==='runner'){
   const box=tetrisCamera,vw=video.videoWidth||1280,vh=video.videoHeight||720,scale=Math.max(box.width/vw,box.height/vh)*cameraPlacement.zoom;
   const cx=cameraPlacement.x??box.x+box.width/2,cy=cameraPlacement.y??box.y+box.height/2,mirror=box.x*2+box.width;
   return{scale,left:box.x,top:box.y,bw:box.width,bh:box.height,mirror,ox:mirror-cx-vw*scale/2,oy:cy-vh*scale/2,centerX:cx,centerY:cy};
@@ -350,7 +356,7 @@ function drawCamera(){
 let contourMask=null,contourPoints=[];
 function maskContour(){if(mask===contourMask)return contourPoints;contourMask=mask;contourPoints=[];if(!mask)return contourPoints;const step=3;for(let y=step;y<maskH-step;y+=step)for(let x=step;x<maskW-step;x+=step){const i=y*maskW+x;if(mask[i]>.55&&(mask[i-step]<.55||mask[i+step]<.55||mask[i-step*maskW]<.55||mask[i+step*maskW]<.55))contourPoints.push({x:x/maskW,y:y/maskH})}return contourPoints}
 function drawContour(){const t=videoTransform();ctx.save();clipPlayer(ctx,t);ctx.fillStyle='#b5ff6860';ctx.beginPath();for(const p of maskContour()){const x=t.mirror-t.ox-p.x*video.videoWidth*t.scale,y=t.oy+p.y*video.videoHeight*t.scale;ctx.rect(x,y,2,2)}ctx.fill();ctx.restore()}
-function draw(now){if(mode==='clay'){
+function draw(now){if(mode==='santa'){drawSantaPortrait(now);return;}if(mode==='clay'){
  ctx.clearRect(0,0,W,H);
  drawChristmas(now,false,true);
  ctx.fillStyle='#fff7e1';
@@ -375,7 +381,7 @@ if(mode==='tower'){
 if(mode==='bubble')drawBubbleBoard();drawSling(now);
 for(const b of gifts){if(b.gift.state==='queued')continue;const {x,y}=b.position,t=b.gift;ctx.save();ctx.shadowColor=t.color;ctx.shadowBlur=b===held?.b?28:10;ctx.fillStyle=t.color+'dd';ctx.beginPath();ctx.arc(x,y,b.circleRadius,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.lineWidth=2;ctx.strokeStyle='#194c43';ctx.stroke();ctx.font=`${b.circleRadius*1.25}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t.icon,x,y);ctx.strokeStyle='#fff5d6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-b.circleRadius*.7,y+b.circleRadius*.55);ctx.lineTo(x+b.circleRadius*.7,y+b.circleRadius*.55);ctx.stroke();ctx.font='bold 17px system-ui';const width=ctx.measureText(t.name).width;ctx.fillStyle='#0c1424dd';ctx.fillRect(x-width/2-8,y-b.circleRadius-30,width+16,25);ctx.fillStyle='white';ctx.fillText(t.name,x,y-b.circleRadius-17);ctx.restore()}
 for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.15;p.life--;ctx.globalAlpha=p.life/70;ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,6,6)}ctx.globalAlpha=1;particles=particles.filter(p=>p.life>0);drawChristmas(now,true);drawAimOverlay();if(mode==='pool')drawPool();drawLeaderboard(now);drawCameraEditor()}
-function frame(now){timing.frameMs=now-(lastFrame||now);detect(now);updatePoolCollider();animateHeld(now);acc+=Math.min(50,now-(lastFrame||now));lastFrame=now;while(acc>=1000/120){physics(now);acc-=1000/120}if(mode==='ninja')animateNinjaFingers(now);draw(now);requestAnimationFrame(frame)}
+function frame(now){santa.update(now);timing.frameMs=now-(lastFrame||now);detect(now);updatePoolCollider();animateHeld(now);acc+=Math.min(50,now-(lastFrame||now));lastFrame=now;while(acc>=1000/120){physics(now);acc-=1000/120}if(mode==='ninja')animateNinjaFingers(now);draw(now);requestAnimationFrame(frame)}
 const mousePos=e=>{const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}};canvas.onpointerdown=e=>{if(e.button!==0&&e.button!==2||cameraDrag||slingDrag)return;const p=mousePos(e);if(mode==='tictactoe'&&e.button===0&&tttHit(p)!==null){e.preventDefault();playTicTacToe(tttHit(p));return}else if(mode==='ninja'&&e.button===0&&!e.altKey){e.preventDefault();ninjaPointer=e.pointerId;ninja.slice('mouse',p,performance.now());canvas.focus()}else if(mode==='tetris'&&tetrisHit(p)){e.preventDefault();canvas.focus();if(e.button===2)tetris.rotate();else if(tetris.active)tetrisPointer=e.pointerId}else if(e.button===0&&slingHandleHit(p)){e.preventDefault();if(held)release(false);slingDrag={pointer:e.pointerId,x:p.x,y:p.y,cx:sling.x,cy:sling.y};canvas.style.cursor='grabbing'}else if(cameraHit(p)){e.preventDefault();const t=videoTransform();cameraDrag={pointer:e.pointerId,kind:e.button===2?'zoom':'move',x:p.x,y:p.y,cx:t.centerX??t.left+t.bw/2,cy:t.centerY??t.top+t.bh/2,zoom:cameraPlacement.zoom};cameraChanged();canvas.style.cursor=e.button===2?'ns-resize':'grabbing'}else if(e.button===0)acquire(p.x,p.y,'mouse');canvas.setPointerCapture(e.pointerId)};
 canvas.onpointermove=e=>{const p=mousePos(e);if(ninjaPointer===e.pointerId){ninja.slice('mouse',p,performance.now());setScore(ninja.score)}else if(tetrisPointer===e.pointerId){moveTetrisTo(p.x)}else if(slingDrag&&e.pointerId===slingDrag.pointer){moveSling(slingDrag.cx+p.x-slingDrag.x,slingDrag.cy+p.y-slingDrag.y)}else if(cameraDrag&&e.pointerId===cameraDrag.pointer){if(cameraDrag.kind==='zoom'){cameraPlacement.x=cameraDrag.cx;cameraPlacement.y=cameraDrag.cy;setCameraZoom(cameraDrag.zoom*Math.exp((cameraDrag.y-p.y)*.005))}else{cameraPlacement.x=clamp(cameraDrag.cx+p.x-cameraDrag.x,0,W);cameraPlacement.y=clamp(cameraDrag.cy+p.y-cameraDrag.y,0,H);cameraChanged()}}else if(held?.who==='mouse')moveHeld(p.x,p.y);else canvas.style.cursor=slingHandleHit(p)||cameraHit(p)?'grab':'crosshair'};
 canvas.onpointerup=e=>{if(ninjaPointer===e.pointerId){ninjaPointer=null;ninja.hands.delete('mouse');return}if(tetrisPointer===e.pointerId){tetrisPointer=null;return}if(slingDrag?.pointer===e.pointerId){slingDrag=null;canvas.style.cursor='grab';return}if(cameraDrag?.pointer===e.pointerId){cameraDrag=null;canvas.style.cursor='grab';return}if(held?.who==='mouse'){const p=mousePos(e);moveHeld(p.x,p.y);release()}};
@@ -391,7 +397,7 @@ canvas.addEventListener('wheel',event=>{
 $('cameraZoom').oninput=()=>setCameraZoom(+$('cameraZoom').value/100);
 $('resetCamera').onclick=()=>{cameraPlacement.x=null;cameraPlacement.y=null;setCameraZoom(1)};
 
-document.querySelectorAll('[data-gift]').forEach(b=>b.onclick=()=>gift(b.dataset.gift));$('rain').onclick=()=>{for(let i=0;i<6;i++)setTimeout(()=>gift(['rose','heart','star'][i%3],['Camille','Alex','Sam','Jo','Max','Charlie'][i]),i*250)};$('start').onclick=start;$('stop').onclick=stop;$('camera').onchange=()=>{if(stream){stop();start()}};$('demo').onclick=()=>gift();$('mode').onchange=()=>{switchMode($('mode').value);$('stage').classList?.toggle('sling-mode',isSlingMode());$('stage').classList?.toggle('bubble-mode',mode==='bubble');$('stage').classList?.toggle('camera-only',mode==='camera');$('tower').hidden=mode==='basket'||mode==='camera'||mode==='nova';$('tetrisControls').hidden=mode!=='tetris';$('ninjaControls').hidden=mode!=='ninja';$('tttControls').hidden=mode!=='tictactoe';$('novaControls').hidden=mode!=='nova';$('novaFrame').hidden=mode!=='nova';$('stage').classList?.toggle('nova-mode',mode==='nova');if(mode==='nova')ensureNovaFrame();$('stage').classList?.toggle('ttt-mode',mode==='tictactoe');$('stage').classList?.toggle('tetris-mode',mode==='tetris');$('tower').textContent=mode==='ninja'?'Nouvelle partie Ninja':mode==='tetris'?'Nouvelle partie':mode==='bubble'?'Nouveau tableau':mode==='pool'?'Nouvelle piscine':'Nouvelle construction';toast(mode==='pool'?'Les dons remplissent la piscine · bouge pour les repousser.':mode==='bubble'?'Pince, tire vers le bas, puis relâche pour viser les bulles.':mode==='tower'?'Lance-pierre : saisis, tire en arrière, puis sépare le pouce et l’index.':'Ferme la main pour saisir · ouvre-la pour tirer')};$('tower').hidden=true;$('tower').onclick=()=>{if(held)release(false);if(mode==='tictactoe')restartTicTacToe();else if(mode==='ninja')restartNinja();else if(mode==='tetris')restartTetris();else if(mode==='bubble')makeBubbleBoard();else if(mode==='pool')clear();else makeTower();pumpQueue(performance.now())};$('reset').onclick=()=>{giftReserve=[];persistGiftReserve();tttUndoHistory.length=0;ticTacToe.reset();tttMessage='';clear()};$('gain').oninput=()=>$('gainValue').textContent=$('gain').value+'×';$('full').onclick=openControlView;window.addEventListener('beforeunload',()=>stream?.getTracks().forEach(t=>t.stop()));Composite.add(engine.world,rim);requestAnimationFrame(frame);
+document.querySelectorAll('[data-gift]').forEach(b=>b.onclick=()=>gift(b.dataset.gift));$('rain').onclick=()=>{for(let i=0;i<6;i++)setTimeout(()=>gift(['rose','heart','star'][i%3],['Camille','Alex','Sam','Jo','Max','Charlie'][i]),i*250)};$('start').onclick=start;$('stop').onclick=stop;$('camera').onchange=()=>{if(stream){stop();start()}};$('demo').onclick=()=>gift();$('mode').onchange=()=>{switchMode($('mode').value);$('stage').classList?.toggle('sling-mode',isSlingMode());$('stage').classList?.toggle('bubble-mode',mode==='bubble');$('stage').classList?.toggle('camera-only',mode==='camera');$('tower').hidden=mode==='basket'||mode==='camera'||mode==='nova';$('tetrisControls').hidden=mode!=='tetris';$('ninjaControls').hidden=mode!=='ninja';$('tttControls').hidden=mode!=='tictactoe';$('novaControls').hidden=mode!=='nova';$('novaFrame').hidden=mode!=='nova';$('stage').classList?.toggle('nova-mode',mode==='nova');if(mode==='nova')ensureNovaFrame();$('stage').classList?.toggle('ttt-mode',mode==='tictactoe');$('stage').classList?.toggle('tetris-mode',mode==='tetris');$('tower').textContent=mode==='ninja'?'Nouvelle partie Ninja':mode==='tetris'?'Nouvelle partie':mode==='bubble'?'Nouveau tableau':mode==='pool'?'Nouvelle piscine':'Nouvelle construction';toast(mode==='pool'?'Les dons remplissent la piscine · bouge pour les repousser.':mode==='bubble'?'Pince, tire vers le bas, puis relâche pour viser les bulles.':mode==='tower'?'Lance-pierre : saisis, tire en arrière, puis sépare le pouce et l’index.':'Ferme la main pour saisir · ouvre-la pour tirer')};$('tower').hidden=true;$('tower').onclick=()=>{if(held)release(false);if(mode==='tictactoe')restartTicTacToe();else if(mode==='ninja')restartNinja();else if(mode==='tetris')restartTetris();else if(mode==='bubble')makeBubbleBoard();else if(mode==='pool')clear();else makeTower();pumpQueue(performance.now())};$('reset').onclick=()=>{if(mode==='santa'){santa.reset();return;}giftReserve=[];persistGiftReserve();tttUndoHistory.length=0;ticTacToe.reset();tttMessage='';clear()};$('gain').oninput=()=>$('gainValue').textContent=$('gain').value+'×';$('full').onclick=openControlView;window.addEventListener('beforeunload',()=>stream?.getTracks().forEach(t=>t.stop()));Composite.add(engine.world,rim);requestAnimationFrame(frame);
 // Read-only diagnostics for local verification.
 window.hoopDebug=()=>({mode,reserved:giftReserve.length,score,gifts:gifts.length,blocks:blocks.length,enemies:enemies.length,won,level,width:W,height:H,nextLevelAt,joints:Composite.allConstraints(engine.world).length,layoutName,bubbles:bubble.cells.size,poolFill:pool.progress,poolFull:pool.full,poolTop:pool.top(),sleepingBlocks:blocks.filter(b=>b.isSleeping).length,queued:gifts.filter(b=>b.gift.state==='queued').length,loaded:sling.loaded?.gift.name||null,top3:topBasketNames(),masses:gifts.map(b=>({type:b.gift.type,mass:b.mass})),camera:!!stream,handModel:!!hand,poseModel:!!pose,timing:{...timing}});
 $('mode').addEventListener('change',()=>{document.querySelector('.guide h2').innerHTML=mode==='tower'?'Trouve les ennemis.<br>Fais tout tomber.':'Du cadeau<br>au trois points.';document.querySelector('.note').textContent=mode==='tower'?'Élimine tous les ennemis pour passer au niveau suivant. Vise les piliers : les morceaux sont indépendants et les gros cadeaux frappent plus fort.':'Le panier reste fixe contre le mur. La puissance de ton geste détermine le lancer.';});
@@ -410,7 +416,7 @@ window.hoopReceiveLiveGift=event=>{
  if(!event||!['tiktok','facebook'].includes(event.platform)||!Number.isFinite(event.value)||event.value<=0||typeof event.name!=='string')return true;
  countClayGift(event);
  if(event.target==='gta4'){creditDonor(event.id||'live-'+event.sequence,event.name,event.value,!!event.isTest);toast(event.name+' · don envoyé à GTA IV');return true;}
- if(mode==='comic')return gift('rose',event.name,event);
+ if(mode==='santa'||mode==='comic')return gift('rose',event.name,event);
  if(mode==='pool'&&pool.full||gifts.filter(b=>b.gift.state!=='flying').length>=(mode==='pool'?200:30))return false;
  const type=event.icon==='🌹'?'rose':event.icon==='💖'?'heart':'star';
  gift(type,event.name.slice(0,24),event);return true;
@@ -786,3 +792,87 @@ $('mode').addEventListener('change',()=>{
  document.querySelector('.note').textContent='La partie reste enregistrée sur ce navigateur.';
  document.querySelector('.mouse').textContent='Lance le test rapide pour essayer les deux phases avec de faux dons.';
 });
+
+function drawSantaPortrait(now) {
+ ctx.clearRect(0,0,W,H);
+ drawChristmas(now,false,true);
+ ctx.fillStyle='#fff8e8';ctx.fillRect(334,230,180,320);
+ if(stream&&video.readyState>=2)drawCamera();
+ ctx.strokeStyle='#153f3b';ctx.lineWidth=3;ctx.strokeRect(334,230,180,320);
+ if(!stream){ctx.fillStyle='#215c51';ctx.textAlign='center';ctx.font='bold 22px system-ui';ctx.fillText('Ta caméra',424,370);ctx.font='16px system-ui';ctx.fillText('9:16',424,401);}
+ ctx.fillStyle='#16483f';ctx.fillRect(24,100,492,110);
+ ctx.fillStyle='#fff3cf';ctx.textAlign='left';ctx.font='bold 23px system-ui';ctx.fillText('LA COLÈRE DU PÈRE NOËL',38,133,464);
+ ctx.font='bold 16px system-ui';
+ const mood=santa.anger>=1?'COLÈRE MAXIMALE !':santa.anger>.72?'Ça va barder…':santa.anger>.38?'Il commence à perdre patience…':'Tout va presque bien.';
+ ctx.fillText(mood,38,160,464);
+ ctx.fillStyle='#103c35';ctx.beginPath();ctx.roundRect(38,177,464,15,8);ctx.fill();
+ if(santa.anger>0){ctx.fillStyle=santa.anger>=1?'#ff6c48':'#f2bd50';ctx.beginPath();ctx.roundRect(38,177,Math.max(15,464*santa.anger),15,8);ctx.fill();}
+ ctx.fillStyle='#16483f';ctx.fillRect(26,230,286,190);ctx.fillStyle='#ffe3a1';ctx.font='bold 19px system-ui';ctx.fillText('TOP 3 DONATEURS',40,261,258);
+ const top=topDonors();
+ if(!top.length){ctx.fillStyle='#fff4d9';ctx.font='16px system-ui';ctx.fillText('Les premiers dons',40,302);ctx.fillText('ouvrent le classement.',40,326);}
+ top.forEach((row,i)=>{ctx.fillStyle=['#ffe3a1','#e5f3e8','#f5bd95'][i];ctx.font='bold 17px system-ui';ctx.fillText((i+1)+'. '+row.name,40,294+i*39,257);ctx.font='13px system-ui';ctx.fillStyle='#d2eee1';ctx.fillText(row.value+' points de dons',40,310+i*39,257);});
+ ctx.fillStyle='#fff4d9';ctx.beginPath();ctx.roundRect(26,436,286,114,13);ctx.fill();
+ ctx.fillStyle='#a32540';ctx.font='bold 18px system-ui';ctx.fillText(santa.current?'Merci '+santa.current.entry.name:'Prêt pour le prochain don',40,466,256);
+ ctx.fillStyle='#214f43';ctx.font='16px system-ui';ctx.fillText(santa.pending+' don(s) en file',40,496,256);ctx.fillText(santa.state.wins+' lutin(s) à la poubelle',40,522,256);
+ drawSantaGame(ctx,santa,{x:24,y:574,width:492,height:320},santaBackground);
+ ctx.strokeStyle='#153f3b';ctx.lineWidth=3;ctx.strokeRect(24,574,492,320);
+ ctx.fillStyle='#16483f';ctx.fillRect(24,909,492,30);ctx.textAlign='center';ctx.fillStyle='#fff3cf';ctx.font='bold 14px system-ui';ctx.fillText(santa.message,270,930,470);
+ drawCameraEditor();
+ const phase=santa.current?.phase||'idle';
+ const status=(santa.paused?'En pause · ':'')+santa.pending+' en file · '+santa.state.hits+' coups · '+santa.state.wins+' poubelles · '+phase;
+ if($('santaStatus').textContent!==status)$('santaStatus').textContent=status;
+ if($('santaAudioStatus').textContent!==santaVoices.status)$('santaAudioStatus').textContent=santaVoices.status;
+}
+
+function syncSantaSound() {
+ santaVoices.enabled=$('santaSound').checked;
+ santaVoices.setVolume(Number($('santaVolume').value)/100);
+ $('santaVolumeValue').textContent=$('santaVolume').value+' %';
+}
+
+async function unlockSantaVoices() {
+ if(mode!=='santa')return;
+ await santaVoices.unlock();
+ syncSantaSound();
+}
+
+function simulateSanta(cents) {
+ const id='santa-test-'+crypto.randomUUID();
+ const live={id,platform:'tiktok',name:$('name').value||'Test local',amountCents:cents,
+  value:cents,quantity:1,unit:'coins',giftName:'Don simulé',isTest:true};
+ gift('rose',live.name,live,id,GiftTiers.describe(live,donationRates));
+}
+
+$('santaGoal').value=(santa.state.goal/100).toFixed(2);
+$('santaGoal').onchange=()=>{if(!santa.setGoal(Math.round(Number($('santaGoal').value)*100)))$('santaGoal').value=(santa.state.goal/100).toFixed(2);};
+$('santaAudio').onclick=unlockSantaVoices;
+$('santaSound').onchange=syncSantaSound;
+$('santaVolume').oninput=syncSantaSound;
+$('santaPause').onclick=()=>santa.togglePause();
+$('santaReset').onclick=()=>santa.reset();
+document.querySelectorAll('[data-santa-test]').forEach(button=>button.onclick=()=>simulateSanta(Number(button.dataset.santaTest)));
+$('santaMax').onclick=()=>simulateSanta(Math.max(1,santa.state.goal-santa.state.total));
+window.addEventListener('pointerdown',()=>{if(mode==='santa'&&!santaVoices.loading)void unlockSantaVoices();},{capture:true});
+window.addEventListener('beforeunload',()=>santa.persist());
+$('mode').addEventListener('change',()=>{
+ const active=mode==='santa';
+ $('santaControls').hidden=!active;
+ $('stage').classList.toggle('santa-mode',active);
+ if(!active)return;
+ $('tower').hidden=true;
+ toast('Un don, un coup · les lancements passent chacun leur tour.');
+ document.querySelector('.guide h2').textContent='La colère du Père Noël';
+ const items=document.querySelectorAll('.guide li');
+ items[0].innerHTML='<b>Le lutin prend de l’assurance</b><p>Il répète ta réplique toutes les dix secondes, de plus en plus fort. Un coup le calme.</p>';
+ items[1].innerHTML='<b>Un don, un coup</b><p>Le Père Noël dit Joyeux Noël, puis frappe. Les dons attendent chacun leur tour.</p>';
+ items[2].innerHTML='<b>Jusqu’à la poubelle</b><p>La colère renforce les projections. Au maximum, chaque lutin rejoint la poubelle.</p>';
+ document.querySelector('.note').textContent='Les voix du Père Noël montent après cinq dons. Les faux dons permettent de tout tester depuis la régie.';
+ document.querySelector('.mouse').textContent='La scène se joue automatiquement. Tu peux déplacer ta caméra au clic gauche et zoomer au clic droit.';
+ void unlockSantaVoices();
+});
+
+// A direct link opens the game after all shared controls are initialized.
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('mode') === 'santa') {
+ $('mode').value='santa';
+ $('mode').dispatchEvent(new Event('change'));
+}

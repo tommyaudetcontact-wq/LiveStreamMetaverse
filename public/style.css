@@ -142,3 +142,10 @@ body:has(.runner-view){background:#FFF1D0;color:#183B46}.runner-view .control-pa
 #clayScrollControls label {margin:7px 0;padding:5px;border-radius:6px}
 #clayScrollControls label:has(input[type=radio]:checked) {background:#ddf3e7;color:#16493d;font-weight:700}
 #clayScrollControls input[type=radio] {accent-color:#16634d}
+
+.santa-mode :is(.hud,.welcome,.stage-footer,#toast) {display:none}
+#santaControls {border-color:#d7a35e;background:#fff7df}
+#santaControls h2 {color:#972b43}
+#santaControls h3 {font-size:15px;color:#245e50;margin:15px 0 8px}
+#santaControls :is(#santaAudio,#santaMax) {background:#aa2948;color:#fff7df;border-color:#87213a}
+#santaControls .connect-buttons {margin:8px 0}

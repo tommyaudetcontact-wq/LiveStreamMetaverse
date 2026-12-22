@@ -83,7 +83,7 @@ const server=http.createServer(async(req,res)=>{
  if(relative==='/'||relative==='/index.html')relative='/index.html';
  // Serve only public game files, never bridge source, dependencies, or account settings.
  if(!/^\/(?:index\.html|app\.js|style\.css|tracking-worker\.js|live-ui\.js|live-config\.js|assets\/[\w./-]+)$/.test(relative)||relative.includes('..')){reply(res,404,{error:'Introuvable'});return}
- const file=path.join(ROOT,relative),ext=path.extname(file),mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.wasm':'application/wasm','.jpg':'image/jpeg','.png':'image/png'}[ext]||'application/octet-stream';
+ const file=path.join(ROOT,relative),ext=path.extname(file),mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.mp3':'audio/mpeg','.webp':'image/webp','.wasm':'application/wasm','.jpg':'image/jpeg','.png':'image/png'}[ext]||'application/octet-stream';
  try{const stat=await fs.promises.stat(file);if(!stat.isFile())throw Error();res.writeHead(200,{'Content-Type':mime,'Content-Length':stat.size,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});if(req.method==='HEAD')res.end();else fs.createReadStream(file).pipe(res)}catch{reply(res,404,{error:'Introuvable'})}
 });
 if(require.main===module)server.listen(PORT,'127.0.0.1',()=>console.log('LiveStream Metaverse prêt : http://localhost:'+PORT));
