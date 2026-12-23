@@ -414,11 +414,11 @@ export class SantaGame {
     join(torso, head, 0, -18, 0, 14);
     join(torso, hip, 0, 18, 0, -8);
     for (const side of [-1, 1]) {
-      const arm = add('arm', x + side * 22, y - 66, 12, 26, '#2c9271');
-      const hand = add('hand', x + side * 25, y - 43, 11, 24, '#f5d34d');
+      const arm = add('arm', x + side * 18, y - 64, 12, 26, '#2c9271');
+      const hand = add('hand', x + side * 18, y - 39, 11, 24, '#f5d34d');
       const thigh = add('leg', x + side * 9, y - 26, 12, 24, '#e9bf54');
       const shin = add('boot', x + side * 9, y - 6, 13, 22, '#19564d');
-      join(torso, arm, side * 13, -9, 0, -12);
+      join(torso, arm, side * 13, -9, -side * 5, -12);
       join(arm, hand, 0, 13, 0, -12);
       join(hip, thigh, side * 8, 7, 0, -12);
       join(thigh, shin, 0, 12, 0, -11);
@@ -481,7 +481,7 @@ function sprite(name) {
   if (typeof Image === 'undefined') return null;
   if (!characterArt.has(name)) {
     const image = new Image();
-    image.src = new URL('./santa/characters/' + name + '.webp', import.meta.url);
+    image.src = new URL('./santa/characters/' + name + '.webp?v=2', import.meta.url);
     characterArt.set(name, image);
   }
   const image = characterArt.get(name);
@@ -521,8 +521,8 @@ function drawElf(ctx, game) {
       for (const side of [-1, 1]) {
         ctx.drawImage(leg, 220 + side * 9 - 6, GROUND - 40, 12, 27);
         ctx.drawImage(boot, 220 + side * 9 - 13, GROUND - 24, 25, 26);
-        ctx.drawImage(arm, 220 + side * 20 - 6, GROUND - 78, 13, 25);
-        ctx.drawImage(hand, 220 + side * 22 - 6, GROUND - 57, 13, 28);
+        ctx.drawImage(arm, 220 + side * 16 - 7, GROUND - 80, 14, 27);
+        ctx.drawImage(hand, 220 + side * 16 - 7, GROUND - 57, 14, 28);
       }
       ctx.drawImage(hip, 204, GROUND - 52, 33, 22);
       ctx.drawImage(torso, 203, GROUND - 87, 35, 43);
@@ -677,8 +677,11 @@ export function drawSantaGame(ctx, game, rect, background) {
     ctx.fillStyle = '#fff5d9'; ctx.fillText(label, head.position.x, head.position.y - 43, textWidth - 14);
   }
   if (game.current?.phase === 'voice') {
-    rounded(ctx, 0, GROUND - 225, 265, 45, 17, '#fff9e6');
-    ctx.font = 'bold 25px system-ui'; ctx.fillStyle = '#a32540'; ctx.textAlign = 'center'; ctx.fillText('JOYEUX NOËL !', 132, GROUND - 194);
+    rounded(ctx, -10, GROUND - 260, 390, 78, 17, '#fff9e6');
+    ctx.font = 'bold 25px system-ui'; ctx.fillStyle = '#a32540'; ctx.textAlign = 'center';
+    ctx.fillText('JOYEUX NOËL !', 185, GROUND - 229);
+    ctx.font = 'bold 22px system-ui'; ctx.fillStyle = '#19594e';
+    ctx.fillText('de ' + game.current.entry.name, 185, GROUND - 199, 362);
   } else if (game.current?.phase === 'elfVoice' || (!game.current && game.clock < game.elfSpeakingUntil)) {
     rounded(ctx, 190, GROUND - 185, 340, 45, 16, '#fff9e6');
     ctx.font = 'bold 22px system-ui'; ctx.fillStyle = '#19594e'; ctx.textAlign = 'center'; ctx.fillText('Joyeux temps des fêtes !', 360, GROUND - 154);
