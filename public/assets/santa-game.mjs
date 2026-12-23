@@ -346,12 +346,21 @@ export class SantaGame {
       const pose = this.center();
       current.distance = Math.max(current.distance || 0, (pose.x - 220) / 6);
       this.follow(pose.x + 120, Math.min(350, pose.y - 110), dt);
-      const inBin = max && Math.abs(pose.x - BIN_X) < 120 && pose.y > GROUND - 210;
+      const inBin = max && Math.abs(pose.x - BIN_X) < 65 && pose.y > GROUND - 165 && pose.vy > 0;
       const settled = current.time > 1 && pose.y > GROUND - 75 && Math.abs(pose.vx) + Math.abs(pose.vy) < 2.5;
       if (current.time > .25 && pose.vy > 0 && pose.y > GROUND - 70) {
         for (const { body } of this.rig.parts) body.frictionAir = .035;
       }
       if (inBin || (!max && (settled || current.time > 7))) {
+        if (inBin) {
+          // Absorb the landing inside the bin instead of ricocheting out at flight speed.
+          for (const { body } of this.rig.parts) {
+            Body.setVelocity(body, { x: body.velocity.x * .12, y: body.velocity.y * .6 });
+            Body.setAngularVelocity(body, body.angularVelocity * .4);
+            body.restitution = .05;
+            body.frictionAir = .04;
+          }
+        }
         current.phase = 'result';
         current.time = 0;
         current.inBin = inBin;
