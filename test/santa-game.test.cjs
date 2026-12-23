@@ -116,6 +116,29 @@ test('a gift starts the waiting elf dialogue immediately, without an arrival or 
   assert.equal(game.current.elfVoiceLevel, 0);
 });
 
+test('kicks vary full-body flip direction and strength without changing the launch trajectory', async () => {
+  const { SantaGame } = await modulePromise;
+  const samples = [];
+  for (const seed of [0, .2, .8, .99]) {
+    const game = new SantaGame({ Matter, random: () => seed });
+    game.setActive(true);
+    game.add(entry('flip', game.state.goal));
+    advance(game, () => game.current?.phase === 'flight');
+    assert.equal(game.current.kick, true);
+    samples.push({ spin: game.current.flipSpin, center: game.center() });
+    assert.ok(game.rig.parts.every(p => Number.isFinite(p.body.angularVelocity)));
+    advance(game, () => game.current?.phase === 'result');
+    assert.equal(game.current.inBin, true);
+  }
+  assert.ok(samples[0].spin < 0 && samples[3].spin > 0);
+  assert.ok(Math.abs(samples[1].spin) > Math.abs(samples[0].spin));
+  assert.ok(Math.abs(samples[3].spin) > Math.abs(samples[2].spin));
+  for (const sample of samples) {
+    assert.ok(Math.abs(sample.center.vx - samples[0].center.vx) < .001);
+    assert.ok(Math.abs(sample.center.vy - samples[0].center.vy) < .001);
+  }
+});
+
 test('idle elf repeats every three seconds, grows to maximum and stays there', async () => {
   const { SantaGame } = await modulePromise;
   const spoken = [];

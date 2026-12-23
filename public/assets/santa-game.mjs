@@ -465,7 +465,10 @@ export class SantaGame {
     const targetY = power >= 1 ? GROUND - 125 : GROUND - 55;
     const duration = (-vy + Math.sqrt(vy * vy + 2 * gravity * (targetY - center.y))) / gravity;
     const vx = (targetX - center.x) / duration;
-    const spin = (current.kick ? 1 : -1) * (.055 + power * .025);
+    const spin = current.kick
+      ? (this.random() < .5 ? -1 : 1) * (.045 + this.random() * .18) * (.8 + power * .2)
+      : -(.055 + power * .025);
+    current.flipSpin = spin;
     for (const { body } of this.rig.parts) {
       this.M.Body.setVelocity(body, { x: vx - spin * (body.position.y - center.y),
         y: vy + spin * (body.position.x - center.x) });
