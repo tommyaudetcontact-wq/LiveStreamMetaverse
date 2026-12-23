@@ -1,5 +1,5 @@
 import { createClay } from './assets/clay.js?v=9';
-import { SantaGame, SantaVoices, drawSantaGame } from './assets/santa-game.mjs?v=1';
+import { SantaGame, SantaVoices, drawSantaGame } from './assets/santa-game.mjs?v=2';
 const previewMode=typeof location!=='undefined'&&new URLSearchParams(location.search).has('preview');
 const $=id=>document.getElementById(id), canvas=$('game'),ctx=canvas.getContext('2d'),video=$('video');
 const {Engine,Bodies,Body,Composite,Events}=Matter;
@@ -866,7 +866,7 @@ $('mode').addEventListener('change',()=>{
  items[0].innerHTML='<b>Le lutin prend de l’assurance</b><p>Il répète ta réplique toutes les dix secondes, de plus en plus fort. Un coup le calme.</p>';
  items[1].innerHTML='<b>Un don, un coup</b><p>Le Père Noël dit Joyeux Noël, puis frappe. Les dons attendent chacun leur tour.</p>';
  items[2].innerHTML='<b>Jusqu’à la poubelle</b><p>La colère renforce les projections. Au maximum, chaque lutin rejoint la poubelle.</p>';
- document.querySelector('.note').textContent='Les voix du Père Noël montent après cinq dons. Les faux dons permettent de tout tester depuis la régie.';
+ document.querySelector('.note').textContent='Le lutin parle, le Père Noël répond avec un cri au hasard, puis frappe. Les faux dons permettent de tout tester depuis la régie.';
  document.querySelector('.mouse').textContent='La scène se joue automatiquement. Tu peux déplacer ta caméra au clic gauche et zoomer au clic droit.';
  void unlockSantaVoices();
 });

@@ -9,14 +9,14 @@ function advance(game, predicate, limit = 120 * 15) {
   assert.ok(predicate(), 'The game must complete the requested physical sequence');
 }
 
-test('thirty one-dollar gifts reach maximum anger, with a physical ragdoll and guaranteed repeat bin shots', async () => {
+test('twenty one-dollar gifts reach maximum anger, with a physical ragdoll and guaranteed repeat bin shots', async () => {
   const { SantaGame } = await modulePromise;
   for (const random of [() => 0, () => .99]) {
     const game = new SantaGame({ Matter, random });
     game.setActive(true);
-    for (let i = 0; i < 29; i++) game.add(entry('donor-' + i));
+    for (let i = 0; i < 19; i++) game.add(entry('donor-' + i));
     advance(game, () => !game.pending && !game.current, 120 * 180);
-    assert.equal(game.state.hits, 29);
+    assert.equal(game.state.hits, 19);
     assert.equal(game.state.wins, 0);
     assert.ok(game.anger < 1);
     for (let i = 0; i < 3; i++) {
@@ -26,27 +26,48 @@ test('thirty one-dollar gifts reach maximum anger, with a physical ragdoll and g
       assert.ok(game.rig.composite.constraints.length >= 9);
       advance(game, () => !game.current);
       assert.equal(game.state.wins, i + 1);
-      assert.equal(game.voiceLevel, 9);
     }
   }
 });
 
-test('five gifts per Santa voice level and the elf restarts quietly after a hit', async () => {
+test('elf retains its last waiting level, Santa replies randomly and the impact follows both voices', async () => {
   const { SantaGame } = await modulePromise;
-  const spoken = [];
-  const voices = { play(kind, level) { spoken.push({ kind, level }); return .05; }, stop() {}, setActive() {} };
-  const game = new SantaGame({ Matter, voices });
+  const events = [];
+  let game;
+  const voices = {
+    play(kind, level) { events.push({ kind, level, time: game.clock }); return .2; },
+    impact() { events.push({ kind: 'impact', time: game.clock }); }, stop() {}, setActive() {}
+  };
+  game = new SantaGame({ Matter, voices, random: () => .6 });
   game.setActive(true);
   for (let i = 0; i < 2401; i++) game.step();
-  assert.deepEqual(spoken.filter(s => s.kind === 'fetes').map(s => s.level), [0, 1]);
-  for (let i = 0; i < 6; i++) game.add(entry('voice-' + i, 1));
-  advance(game, () => !game.pending && !game.current, 120 * 90);
-  assert.deepEqual(spoken.filter(s => s.kind === 'noel').map(s => s.level), [0, 0, 0, 0, 0, 1]);
+  assert.deepEqual(events.map(e => e.level), [0, 1]);
+  events.length = 0;
+  for (let i = 0; i < 2; i++) game.add(entry('voice-' + i, 1000));
+  advance(game, () => !game.pending && !game.current, 120 * 40);
+  assert.deepEqual(events.map(e => e.kind), ['fetes', 'noel', 'impact', 'fetes', 'noel', 'impact']);
+  assert.deepEqual(events.filter(e => e.kind === 'fetes').map(e => e.level), [1, 0]);
+  assert.deepEqual(events.filter(e => e.kind === 'noel').map(e => e.level), [6, 6]);
+  for (let i = 0; i < events.length; i += 3) {
+    assert.ok(events[i + 1].time - events[i].time >= .32);
+    assert.ok(events[i + 2].time - events[i + 1].time >= .64);
+  }
   assert.equal(game.elfLevel, 0);
-  const before = spoken.length;
-  for (let i = 0; i < 1201; i++) game.step();
-  assert.equal(spoken[before].kind, 'fetes');
-  assert.equal(spoken[before].level, 0);
+});
+
+test('legacy default becomes twenty dollars without losing gifts or custom goals', async () => {
+  const { SantaGame } = await modulePromise;
+  const saved = { goal: 3000, total: 1200, hits: 3, queue: [entry('waiting')], seen: ['waiting'] };
+  const storage = { getItem: () => JSON.stringify(saved), setItem() {} };
+  const game = new SantaGame({ Matter, storage });
+  assert.equal(game.state.goal, 2000);
+  assert.equal(game.state.total, 1200);
+  assert.equal(game.pending, 1);
+  assert.ok(game.seen.has('waiting'));
+  saved.goal = 2500;
+  assert.equal(new SantaGame({ Matter, storage }).state.goal, 2500);
+  saved.goal = 3000; saved.settingsVersion = 2;
+  assert.equal(new SantaGame({ Matter, storage }).state.goal, 3000);
 });
 
 test('mode changes preserve pending identities, deduplication and paused flight', async () => {

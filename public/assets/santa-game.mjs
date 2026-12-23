@@ -89,16 +89,48 @@ export class SantaVoices {
     source.start();
     return buffer.duration;
   }
+
+  impact() {
+    if (!this.enabled || !this.active || this.context?.state !== 'running' || !this.master) return;
+    const context = this.context, now = context.currentTime;
+    const buffer = context.createBuffer(1, Math.ceil(context.sampleRate * .16), context.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * Math.exp(-i / (context.sampleRate * .025));
+    const noise = context.createBufferSource();
+    noise.buffer = buffer;
+    const filter = context.createBiquadFilter();
+    filter.type = 'lowpass'; filter.frequency.value = 1800;
+    const gain = context.createGain(); gain.gain.value = .65;
+    noise.connect(filter); filter.connect(gain); gain.connect(this.master);
+    const thud = context.createOscillator();
+    thud.frequency.setValueAtTime(145, now);
+    thud.frequency.exponentialRampToValueAtTime(45, now + .13);
+    const envelope = context.createGain();
+    envelope.gain.setValueAtTime(.75, now);
+    envelope.gain.exponentialRampToValueAtTime(.001, now + .17);
+    thud.connect(envelope); envelope.connect(this.master);
+    for (const source of [noise, thud]) {
+      this.sources.add(source);
+      source.onended = () => {
+        this.sources.delete(source); source.disconnect();
+        if (source === noise) { filter.disconnect(); gain.disconnect(); }
+        else envelope.disconnect();
+      };
+      source.start(now);
+      source.stop(now + .18);
+    }
+  }
 }
 
 function loadState(storage) {
-  const empty = { goal: 3000, total: 0, hits: 0, wins: 0, queue: [], seen: [], current: null };
+  const empty = { settingsVersion: 2, goal: 2000, total: 0, hits: 0, wins: 0, queue: [], seen: [], current: null };
   try {
     const saved = JSON.parse(storage?.getItem(STORAGE) || 'null');
     if (!saved || !Number.isSafeInteger(saved.total) || saved.total < 0 ||
         !Number.isSafeInteger(saved.hits) || saved.hits < 0) return empty;
     return { ...empty, ...saved,
-      goal: clamp(Math.round(Number(saved.goal) || 3000), 1, 100000000),
+      settingsVersion: 2,
+      goal: saved.settingsVersion !== 2 && saved.goal === 3000 ? 2000 : clamp(Math.round(Number(saved.goal) || 2000), 1, 100000000),
       queue: (saved.queue || []).filter(validGift),
       seen: (saved.seen || []).filter(id => typeof id === 'string'),
       current: saved.current && validGift(saved.current.entry) ? saved.current : null };
@@ -124,6 +156,7 @@ export class SantaGame {
     this.last = 0;
     this.accumulator = 0;
     this.elfLevel = 0;
+    this.elfHasSpoken = false;
     this.elfAt = 10;
     this.elfSpeakingUntil = 0;
     this.camera = { x: 240, y: 440, width: 650 };
@@ -157,7 +190,6 @@ export class SantaGame {
   }
 
   get anger() { return clamp(this.state.total / this.state.goal, 0, 1); }
-  get voiceLevel() { return this.anger >= 1 ? 9 : Math.min(9, Math.floor(this.state.hits / 5)); }
   get current() { return this.state.current; }
   get pending() { return this.state.queue.length; }
 
@@ -208,6 +240,7 @@ export class SantaGame {
     if (this.current && !this.current.charged) this.state.queue.unshift(this.current.entry);
     this.state.current = null;
     this.elfLevel = 0;
+    this.elfHasSpoken = false;
     this.elfAt = this.clock + 10;
     this.voices.stop();
     this.message = 'Le Père Noël reprend son calme. Les dons en file sont gardés.';
@@ -253,8 +286,9 @@ export class SantaGame {
     const current = this.current;
     if (!current) {
       if (this.clock >= this.elfAt) {
+        if (this.elfHasSpoken) this.elfLevel = Math.min(9, this.elfLevel + 1);
         this.elfSpeakingUntil = this.clock + this.voices.play('fetes', this.elfLevel);
-        this.elfLevel = Math.min(9, this.elfLevel + 1);
+        this.elfHasSpoken = true;
         this.elfAt = this.clock + 10;
       }
       this.follow(240, GROUND - this.camera.width * this.viewRatio * .48, dt);
@@ -262,10 +296,20 @@ export class SantaGame {
     }
     current.time += dt;
     if (current.phase === 'arrive' && current.time >= .95) {
+      current.phase = 'elfVoice';
+      current.time = 0;
+      current.elfVoiceLevel = this.elfLevel;
+      this.voices.stop();
+      current.voiceDuration = this.voices.play('fetes', current.elfVoiceLevel);
+      this.elfSpeakingUntil = this.clock + current.voiceDuration;
+      this.persist();
+    }
+    if (current.phase === 'elfVoice' && current.time >= current.voiceDuration + .12) {
       current.phase = 'voice';
       current.time = 0;
-      current.voiceDuration = this.voices.play('noel',
-        this.state.total + current.entry.profile.cents >= this.state.goal ? 9 : this.voiceLevel);
+      current.santaVoiceLevel = clamp(Math.floor(this.random() * 10), 0, 9);
+      current.voiceDuration = this.voices.play('noel', current.santaVoiceLevel);
+      this.persist();
     }
     if (current.phase === 'voice' && current.time >= current.voiceDuration + .12) {
       current.phase = 'windup';
@@ -278,9 +322,11 @@ export class SantaGame {
         current.charged = true;
       }
       this.elfLevel = 0;
+      this.elfHasSpoken = false;
       this.elfAt = this.clock + 10;
       this.elfSpeakingUntil = 0;
       this.launch();
+      this.voices.impact?.();
       this.persist();
     }
     if (current.phase === 'flight' && this.rig) {
@@ -430,7 +476,24 @@ function rounded(ctx, x, y, w, h, r, color) {
   ctx.stroke();
 }
 
+const characterArt = new Map();
+function sprite(name) {
+  if (typeof Image === 'undefined') return null;
+  if (!characterArt.has(name)) {
+    const image = new Image();
+    image.src = new URL('./santa/characters/' + name + '.webp', import.meta.url);
+    characterArt.set(name, image);
+  }
+  const image = characterArt.get(name);
+  return image.complete && image.naturalWidth ? image : null;
+}
+
 function elfFace(ctx, x, y, angle, speaking = false) {
+  const image = sprite(speaking ? 'elf-head-talk' : 'elf-head');
+  if (image) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+    ctx.drawImage(image, -25, -36, 51, 54); ctx.restore(); return;
+  }
   ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(-1, 1);
   ctx.strokeStyle = '#253432'; ctx.lineWidth = 2;
   ctx.fillStyle = '#f5d34d'; ctx.beginPath(); ctx.ellipse(0, 0, 15, 16, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -452,6 +515,20 @@ function drawElf(ctx, game) {
       ctx.translate((1 - clamp(game.current.time / .95, 0, 1)) * 220,
         Math.sin(game.current.time * 22) * 3);
     }
+    const torso = sprite('elf-torso'), hip = sprite('elf-hip'), arm = sprite('elf-arm'), hand = sprite('elf-hand');
+    const leg = sprite('elf-leg'), boot = sprite('elf-boot');
+    if (torso && hip && arm && hand && leg && boot) {
+      for (const side of [-1, 1]) {
+        ctx.drawImage(leg, 220 + side * 9 - 6, GROUND - 40, 12, 27);
+        ctx.drawImage(boot, 220 + side * 9 - 13, GROUND - 24, 25, 26);
+        ctx.drawImage(arm, 220 + side * 20 - 6, GROUND - 78, 13, 25);
+        ctx.drawImage(hand, 220 + side * 22 - 6, GROUND - 57, 13, 28);
+      }
+      ctx.drawImage(hip, 204, GROUND - 52, 33, 22);
+      ctx.drawImage(torso, 203, GROUND - 87, 35, 43);
+      elfFace(ctx, 220, GROUND - 102, Math.sin(game.clock * 2) * .04, game.clock < game.elfSpeakingUntil);
+      ctx.restore(); return;
+    }
     rounded(ctx, 207, GROUND - 83, 28, 40, 8, '#2c9271');
     rounded(ctx, 209, GROUND - 44, 10, 35, 4, '#e9bf54');
     rounded(ctx, 223, GROUND - 44, 10, 35, 4, '#e9bf54');
@@ -464,6 +541,12 @@ function drawElf(ctx, game) {
   for (const { body, kind, w, h, color } of game.rig.parts) {
     if (kind === 'head') { elfFace(ctx, body.position.x, body.position.y, body.angle); continue; }
     ctx.save(); ctx.translate(body.position.x, body.position.y); ctx.rotate(body.angle);
+    const image = sprite('elf-' + kind);
+    if (image) {
+      const width = kind === 'boot' ? w * 1.9 : w * 1.2;
+      ctx.drawImage(image, -width / 2, -h * .58, width, h * 1.16);
+      ctx.restore(); continue;
+    }
     rounded(ctx, -w / 2, -h / 2, w, h, 4, color);
     if (kind === 'torso') { ctx.fillStyle = '#f9e4a1'; ctx.fillRect(-w / 2, 8, w, 5); }
     if (kind === 'boot') rounded(ctx, -w / 2, h / 2 - 8, w + 10, 9, 4, color);
@@ -476,6 +559,16 @@ function drawSanta(ctx, game) {
   const windup = phase === 'windup' ? clamp(game.current.time / .32, 0, 1) : 0;
   const impact = phase === 'flight' ? Math.max(0, 1 - game.current.time * 4) : 0;
   const kick = game.current?.kick;
+  const image = sprite('santa-' + (impact > 0 ? (kick ? 'kick' : 'punch') : phase === 'voice' ? 'shout' : 'idle'));
+  if (image) {
+    ctx.save();
+    const breath = Math.sin(game.clock * 2) * 1.3;
+    const height = 178 + breath, width = height * image.naturalWidth / image.naturalHeight;
+    ctx.translate(122 + impact * 16 - windup * 8, GROUND);
+    ctx.rotate(-windup * .08);
+    ctx.drawImage(image, -52, -height, width, height);
+    ctx.restore(); return;
+  }
   ctx.save(); ctx.translate(122 + impact * 43 - windup * 8, GROUND - 10);
   const breath = Math.sin(game.clock * 2) * 1.7;
   rounded(ctx, -33, -27, 30, 27, 8, '#25393e');
@@ -527,6 +620,7 @@ export function drawSantaGame(ctx, game, rect, background) {
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, width, height); ctx.clip();
   ctx.fillStyle = '#25dffe'; ctx.fillRect(x, y, width, height);
   if (background?.complete && background.naturalWidth) {
+    ctx.save(); ctx.filter = 'blur(1.5px)';
     const tileHeight = 760 * scale;
     const tileWidth = tileHeight * background.naturalWidth / background.naturalHeight;
     const offset = ((game.camera.x * scale * .23) % tileWidth + tileWidth) % tileWidth;
@@ -541,6 +635,7 @@ export function drawSantaGame(ctx, game, rect, background) {
       else ctx.drawImage(background, xx, tileTop, tileWidth, tileHeight);
       ctx.restore();
     }
+    ctx.restore();
   }
   for (let i = 0; i < 32; i++) {
     const sx = x + ((i * 71.37 - game.camera.x * .025 + game.clock * (4 + i % 3)) % width + width) % width;
@@ -584,7 +679,7 @@ export function drawSantaGame(ctx, game, rect, background) {
   if (game.current?.phase === 'voice') {
     rounded(ctx, 0, GROUND - 225, 265, 45, 17, '#fff9e6');
     ctx.font = 'bold 25px system-ui'; ctx.fillStyle = '#a32540'; ctx.textAlign = 'center'; ctx.fillText('JOYEUX NOËL !', 132, GROUND - 194);
-  } else if (!game.current && game.clock < game.elfSpeakingUntil) {
+  } else if (game.current?.phase === 'elfVoice' || (!game.current && game.clock < game.elfSpeakingUntil)) {
     rounded(ctx, 190, GROUND - 185, 340, 45, 16, '#fff9e6');
     ctx.font = 'bold 22px system-ui'; ctx.fillStyle = '#19594e'; ctx.textAlign = 'center'; ctx.fillText('Joyeux temps des fêtes !', 360, GROUND - 154);
   }
