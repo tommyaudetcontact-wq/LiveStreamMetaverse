@@ -64,7 +64,7 @@ test('maximum anger reaches the bin on its first airborne arc with exactly one i
   }
 });
 
-test('elf retains its last waiting level, Santa replies randomly and the impact follows both voices', async () => {
+test('elf retains its last waiting level, Santa grows louder and the impact follows both voices', async () => {
   const { SantaGame } = await modulePromise;
   const events = [];
   let game;
@@ -81,7 +81,7 @@ test('elf retains its last waiting level, Santa replies randomly and the impact 
   advance(game, () => !game.pending && !game.current, 120 * 40);
   assert.deepEqual(events.map(e => e.kind), ['fetes', 'noel', 'impact', 'fetes', 'noel', 'impact']);
   assert.deepEqual(events.filter(e => e.kind === 'fetes').map(e => e.level), [1, 0]);
-  assert.deepEqual(events.filter(e => e.kind === 'noel').map(e => e.level), [6, 6]);
+  assert.deepEqual(events.filter(e => e.kind === 'noel').map(e => e.level), [5, 9]);
   for (let i = 0; i < events.length; i += 3) {
     assert.ok(events[i + 1].time - events[i].time >= .32);
     assert.ok(events[i + 2].time - events[i + 1].time >= .64);
@@ -116,26 +116,30 @@ test('a gift starts the waiting elf dialogue immediately, without an arrival or 
   assert.equal(game.current.elfVoiceLevel, 0);
 });
 
-test('kicks vary full-body flip direction and strength without changing the launch trajectory', async () => {
+test('kick variants visibly deliver zero, partial, half, single, double and triple whole-body flips', async () => {
   const { SantaGame } = await modulePromise;
-  const samples = [];
-  for (const seed of [0, .2, .8, .99]) {
-    const game = new SantaGame({ Matter, random: () => seed });
-    game.setActive(true);
-    game.add(entry('flip', game.state.goal));
-    advance(game, () => game.current?.phase === 'flight');
-    assert.equal(game.current.kick, true);
-    samples.push({ spin: game.current.flipSpin, center: game.center() });
-    assert.ok(game.rig.parts.every(p => Number.isFinite(p.body.angularVelocity)));
-    advance(game, () => game.current?.phase === 'result');
-    assert.equal(game.current.inBin, true);
-  }
-  assert.ok(samples[0].spin < 0 && samples[3].spin > 0);
-  assert.ok(Math.abs(samples[1].spin) > Math.abs(samples[0].spin));
-  assert.ok(Math.abs(samples[3].spin) > Math.abs(samples[2].spin));
-  for (const sample of samples) {
-    assert.ok(Math.abs(sample.center.vx - samples[0].center.vx) < .001);
-    assert.ok(Math.abs(sample.center.vy - samples[0].center.vy) < .001);
+  for (const cents of [1, 2000]) for (const direction of [-1, 1]) {
+    for (let variant = 0; variant < 6; variant++) {
+      let calls = 0;
+      const random = () => ++calls === 1 ? (variant + .1) / 6 : direction < 0 ? .1 : .9;
+      const game = new SantaGame({ Matter, random });
+      game.setActive(true);
+      game.add(entry('flip', cents));
+      advance(game, () => game.current?.phase === 'flight');
+      const expected = [0,.12,.5,1,2,3][variant] * direction;
+      assert.equal(game.current.flipTurns, expected);
+      const duration = game.current.flipDuration;
+      const initial = game.current.flipStartAngle;
+      let measuredTurns = 0;
+      while (game.current.phase === 'flight' && game.current.time < duration * .7) {
+        game.step();
+        measuredTurns = (game.rig.torso.body.angle - initial) / (2 * Math.PI);
+      }
+      assert.ok(Math.abs(measuredTurns - expected * .7) < .08,
+        `Visible torso rotation must match variant ${expected}: observed ${measuredTurns}`);
+      advance(game, () => game.current?.phase === 'result');
+      if (cents === 2000) assert.equal(game.current.inBin, true);
+    }
   }
 });
 

@@ -310,7 +310,8 @@ export class SantaGame {
     if (current.phase === 'elfVoice' && current.time >= current.voiceDuration + .12) {
       current.phase = 'voice';
       current.time = 0;
-      current.santaVoiceLevel = clamp(Math.floor(this.random() * 10), 0, 9);
+      const totalAfterGift = this.state.total + current.entry.profile.cents;
+      current.santaVoiceLevel = clamp(Math.floor(totalAfterGift / this.state.goal * 10), 0, 9);
       current.voiceDuration = this.voices.play('noel', current.santaVoiceLevel);
       this.persist();
     }
@@ -345,6 +346,15 @@ export class SantaGame {
         }
       }
       Engine.update(this.engine, STEP);
+      if (current.kick && Number.isFinite(current.flipRate) &&
+          (center.vy < 0 || center.y < GROUND - 110) &&
+          (!max || center.x < BIN_X - 180)) {
+        // Joint damping must not erase the chosen full-body somersault.
+        // Rotate the articulated pose about its mass center, preserving its flight path.
+        const pivot = this.center();
+        const angle = current.flipStartAngle + current.flipRate * Math.min(current.time, current.flipDuration);
+        this.M.Composite.rotate(this.rig.composite, angle - this.rig.torso.body.angle, pivot, true);
+      }
       const pose = this.center();
       current.distance = Math.max(current.distance || 0, (pose.x - 220) / 6);
       this.follow(pose.x + 120, Math.min(350, pose.y - 110), dt);
@@ -465,9 +475,15 @@ export class SantaGame {
     const targetY = power >= 1 ? GROUND - 125 : GROUND - 55;
     const duration = (-vy + Math.sqrt(vy * vy + 2 * gravity * (targetY - center.y))) / gravity;
     const vx = (targetX - center.x) / duration;
-    const spin = current.kick
-      ? (this.random() < .5 ? -1 : 1) * (.045 + this.random() * .18) * (.8 + power * .2)
-      : -(.055 + power * .025);
+    if (current.kick) {
+      const variants = [0, .12, .5, 1, 2, 3];
+      const turns = variants[Math.min(variants.length - 1, Math.floor(this.random() * variants.length))];
+      current.flipTurns = turns * (this.random() < .5 ? -1 : 1);
+      current.flipDuration = duration / 60;
+      current.flipRate = current.flipTurns * Math.PI * 2 / current.flipDuration;
+      current.flipStartAngle = this.rig.torso.body.angle;
+    }
+    const spin = current.kick ? current.flipRate / 60 : -(.055 + power * .025);
     current.flipSpin = spin;
     for (const { body } of this.rig.parts) {
       this.M.Body.setVelocity(body, { x: vx - spin * (body.position.y - center.y),
