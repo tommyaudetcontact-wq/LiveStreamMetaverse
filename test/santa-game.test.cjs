@@ -89,6 +89,33 @@ test('elf retains its last waiting level, Santa replies randomly and the impact 
   assert.equal(game.elfLevel, 0);
 });
 
+test('a gift starts the waiting elf dialogue immediately, without an arrival or replacing a flying elf', async () => {
+  const { SantaGame } = await modulePromise;
+  const spoken = [];
+  const voices = { play(kind, level) { spoken.push({kind, level}); return .2; }, stop() {}, setActive() {} };
+  const game = new SantaGame({ Matter, voices });
+  game.setActive(true);
+  game.elfLevel = 4;
+  game.add(entry('waiting-elf'));
+  game.step();
+  assert.equal(game.current.phase, 'elfVoice');
+  assert.equal(game.current.time, 0);
+  assert.equal(game.current.elfVoiceLevel, 4);
+  assert.deepEqual(spoken, [{kind: 'fetes', level: 4}]);
+  assert.equal(game.rig, null);
+  assert.equal(game.state.hits, 0);
+  advance(game, () => game.current?.phase === 'flight');
+  const rig = game.rig;
+  game.add(entry('next-elf'));
+  game.step();
+  assert.equal(game.current.entry.creditId, 'waiting-elf');
+  assert.equal(game.rig, rig);
+  assert.equal(game.pending, 1);
+  advance(game, () => game.current?.entry.creditId === 'next-elf');
+  assert.equal(game.current.phase, 'elfVoice');
+  assert.equal(game.current.elfVoiceLevel, 0);
+});
+
 test('idle elf repeats every three seconds, grows to maximum and stays there', async () => {
   const { SantaGame } = await modulePromise;
   const spoken = [];

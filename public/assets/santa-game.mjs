@@ -279,7 +279,7 @@ export class SantaGame {
     const { Body, Engine } = this.M;
     if (!this.current && this.state.queue.length) {
       const entry = this.state.queue.shift();
-      this.state.current = { entry, charged: false, phase: 'arrive', time: 0,
+      this.state.current = { entry, charged: false, phase: 'ready', time: 0,
         voiceDuration: 0,
         kick: this.state.hits % 2 === 0 };
       this.message = 'Merci ' + entry.name + ' !';
@@ -297,7 +297,8 @@ export class SantaGame {
       return;
     }
     current.time += dt;
-    if (current.phase === 'arrive' && current.time >= .95) {
+    // Legacy saved arrivals also resume in place, without replaying a walk-in.
+    if (current.phase === 'ready' || current.phase === 'arrive') {
       current.phase = 'elfVoice';
       current.time = 0;
       current.elfVoiceLevel = this.elfLevel;
@@ -518,10 +519,6 @@ function elfFace(ctx, x, y, angle, speaking = false) {
 function drawElf(ctx, game) {
   if (!game.rig) {
     ctx.save();
-    if (game.current?.phase === 'arrive') {
-      ctx.translate((1 - clamp(game.current.time / .95, 0, 1)) * 220,
-        Math.sin(game.current.time * 22) * 3);
-    }
     const torso = sprite('elf-torso'), hip = sprite('elf-hip'), arm = sprite('elf-arm'), hand = sprite('elf-hand');
     const leg = sprite('elf-leg'), boot = sprite('elf-boot');
     if (torso && hip && arm && hand && leg && boot) {

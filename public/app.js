@@ -1,5 +1,5 @@
 import { createClay } from './assets/clay.js?v=9';
-import { SantaGame, SantaVoices, drawSantaGame } from './assets/santa-game.mjs?v=5';
+import { SantaGame, SantaVoices, drawSantaGame } from './assets/santa-game.mjs?v=6';
 const previewMode=typeof location!=='undefined'&&new URLSearchParams(location.search).has('preview');
 const $=id=>document.getElementById(id), canvas=$('game'),ctx=canvas.getContext('2d'),video=$('video');
 const {Engine,Bodies,Body,Composite,Events}=Matter;
