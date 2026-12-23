@@ -30,6 +30,40 @@ test('twenty one-dollar gifts reach maximum anger, with a physical ragdoll and g
   }
 });
 
+test('maximum anger reaches the bin on its first airborne arc with exactly one impact', async () => {
+  const { SantaGame, BIN_X, GROUND } = await modulePromise;
+  for (const hits of [0, 1]) for (const seed of [0, .5, .99]) {
+    let impacts = 0;
+    const voices = { play: () => .05, impact: () => impacts++, stop() {}, setActive() {} };
+    const game = new SantaGame({ Matter, voices, random: () => seed });
+    game.state.hits = hits;
+    game.setActive(true);
+    game.add(entry('direct', game.state.goal));
+    advance(game, () => game.current?.phase === 'flight');
+    let elapsed = 0;
+    let reachedApex = false;
+    while (game.current.phase === 'flight' && elapsed < 3) {
+      const before = game.center();
+      if (before.vy >= 0) reachedApex = true;
+      if (before.x < BIN_X - 350 && game.current.time > .1) {
+        assert.ok(before.y < GROUND - 70, 'No early landing before the bin');
+        assert.ok(game.rig.parts.every(p => p.body.frictionAir === 0), 'No airborne landing drag');
+      }
+      game.step(); elapsed += 1 / 120;
+      if (reachedApex && game.current.phase === 'flight') {
+        assert.ok(game.center().vy > 0, 'No second upward propulsion after the apex');
+      }
+    }
+    assert.equal(game.current.phase, 'result');
+    assert.equal(game.current.inBin, true);
+    assert.ok(elapsed < 2.5, 'A brisk uninterrupted flight');
+    advance(game, () => !game.current);
+    assert.equal(impacts, 1);
+    assert.equal(game.state.wins, 1);
+    assert.equal(game.pending, 0);
+  }
+});
+
 test('elf retains its last waiting level, Santa replies randomly and the impact follows both voices', async () => {
   const { SantaGame } = await modulePromise;
   const events = [];

@@ -2,6 +2,7 @@ const STORAGE = 'metaverse-santa-v1';
 export const GROUND = 650;
 export const BIN_X = 6000;
 const STEP = 1000 / 120;
+const GRAVITY = 2;
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 
 export class SantaVoices {
@@ -164,7 +165,7 @@ export class SantaGame {
     this.confetti = [];
     this.message = 'Un don, une envolée.';
     this.saveAt = 0;
-    this.engine = Matter.Engine.create({ gravity: { x: 0, y: 1.15 },
+    this.engine = Matter.Engine.create({ gravity: { x: 0, y: GRAVITY },
       positionIterations: 12, velocityIterations: 10, constraintIterations: 8, enableSleeping: false });
     this.floor = Matter.Bodies.rectangle(14000, GROUND + 30, 30000, 60,
       { isStatic: true, friction: .75, restitution: .12 });
@@ -347,7 +348,7 @@ export class SantaGame {
       this.follow(pose.x + 120, Math.min(350, pose.y - 110), dt);
       const inBin = max && Math.abs(pose.x - BIN_X) < 120 && pose.y > GROUND - 210;
       const settled = current.time > 1 && pose.y > GROUND - 75 && Math.abs(pose.vx) + Math.abs(pose.vy) < 2.5;
-      if (pose.y > GROUND - 70) {
+      if (current.time > .25 && pose.vy > 0 && pose.y > GROUND - 70) {
         for (const { body } of this.rig.parts) body.frictionAir = .035;
       }
       if (inBin || (!max && (settled || current.time > 7))) {
@@ -359,15 +360,11 @@ export class SantaGame {
           Math.round(current.distance || 0) + ' m · Merci ' + current.entry.name + ' !';
         this.persist();
       }
-      if (max && current.time > 8 && !inBin) {
-        // Keep applying a physical return force after an unusual ricochet.
-        for (const { body } of this.rig.parts) {
-          Body.applyForce(body, body.position, { x: clamp((BIN_X - body.position.x) * body.mass * .000003, -.04, .04),
-            y: body.position.y > GROUND - 50 ? -.015 * body.mass : 0 });
-        }
-      }
     } else if (current.phase === 'result') {
       Engine.update(this.engine, STEP);
+      // Finish the camera catch-up so the landing stays visible during the result.
+      this.follow(current.inBin ? BIN_X : this.center().x,
+        GROUND - this.camera.width * this.viewRatio * .48, dt);
       if (current.time > 1.3) {
         this.clearRig();
         this.state.current = null;
@@ -450,8 +447,8 @@ export class SantaGame {
     current.time = 0;
     current.distance = 0;
     const center = this.center();
-    const height = 180 + 1100 * Math.pow(power, 1.3);
-    const gravity = 1.15 * .001 * Math.pow(1000 / 60, 2);
+    const height = 140 + 750 * Math.pow(power, 1.3);
+    const gravity = GRAVITY * .001 * Math.pow(1000 / 60, 2);
     const vy = -Math.sqrt(2 * gravity * height);
     const targetX = power >= 1 ? BIN_X : 220 + 300 + 4300 * Math.pow(power, 1.2);
     const targetY = power >= 1 ? GROUND - 125 : GROUND - 55;
@@ -620,7 +617,7 @@ export function drawSantaGame(ctx, game, rect, background) {
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, width, height); ctx.clip();
   ctx.fillStyle = '#25dffe'; ctx.fillRect(x, y, width, height);
   if (background?.complete && background.naturalWidth) {
-    ctx.save(); ctx.filter = 'blur(1.5px)';
+    ctx.save(); ctx.filter = 'blur(2px)';
     const tileHeight = 760 * scale;
     const tileWidth = tileHeight * background.naturalWidth / background.naturalHeight;
     const offset = ((game.camera.x * scale * .23) % tileWidth + tileWidth) % tileWidth;
