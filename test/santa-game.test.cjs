@@ -74,7 +74,7 @@ test('elf retains its last waiting level, Santa replies randomly and the impact 
   };
   game = new SantaGame({ Matter, voices, random: () => .6 });
   game.setActive(true);
-  for (let i = 0; i < 2401; i++) game.step();
+  for (let i = 0; i < 721; i++) game.step();
   assert.deepEqual(events.map(e => e.level), [0, 1]);
   events.length = 0;
   for (let i = 0; i < 2; i++) game.add(entry('voice-' + i, 1000));
@@ -87,6 +87,20 @@ test('elf retains its last waiting level, Santa replies randomly and the impact 
     assert.ok(events[i + 2].time - events[i + 1].time >= .64);
   }
   assert.equal(game.elfLevel, 0);
+});
+
+test('idle elf repeats every three seconds, grows to maximum and stays there', async () => {
+  const { SantaGame } = await modulePromise;
+  const spoken = [];
+  let game;
+  const voices = { play(kind, level) { spoken.push({kind, level, time: game.clock}); return 1; }, stop() {}, setActive() {} };
+  game = new SantaGame({ Matter, voices });
+  game.setActive(true);
+  advance(game, () => spoken.length === 11, 120 * 34);
+  assert.deepEqual(spoken.map(s => s.level), [0,1,2,3,4,5,6,7,8,9,9]);
+  assert.ok(spoken.every(s => s.kind === 'fetes'));
+  assert.ok(Math.abs(spoken[0].time - 3) < .02);
+  for (let i = 1; i < spoken.length; i++) assert.ok(Math.abs(spoken[i].time - spoken[i-1].time - 3) < .02);
 });
 
 test('legacy default becomes twenty dollars without losing gifts or custom goals', async () => {

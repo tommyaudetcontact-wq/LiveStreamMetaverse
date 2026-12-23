@@ -3,6 +3,7 @@ export const GROUND = 650;
 export const BIN_X = 6000;
 const STEP = 1000 / 120;
 const GRAVITY = 2;
+const ELF_INTERVAL = 3;
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 
 export class SantaVoices {
@@ -158,7 +159,7 @@ export class SantaGame {
     this.accumulator = 0;
     this.elfLevel = 0;
     this.elfHasSpoken = false;
-    this.elfAt = 10;
+    this.elfAt = ELF_INTERVAL;
     this.elfSpeakingUntil = 0;
     this.camera = { x: 240, y: 440, width: 650 };
     this.viewRatio = .67;
@@ -242,7 +243,7 @@ export class SantaGame {
     this.state.current = null;
     this.elfLevel = 0;
     this.elfHasSpoken = false;
-    this.elfAt = this.clock + 10;
+    this.elfAt = this.clock + ELF_INTERVAL;
     this.voices.stop();
     this.message = 'Le Père Noël reprend son calme. Les dons en file sont gardés.';
     this.persist();
@@ -290,7 +291,7 @@ export class SantaGame {
         if (this.elfHasSpoken) this.elfLevel = Math.min(9, this.elfLevel + 1);
         this.elfSpeakingUntil = this.clock + this.voices.play('fetes', this.elfLevel);
         this.elfHasSpoken = true;
-        this.elfAt = this.clock + 10;
+        this.elfAt = this.clock + ELF_INTERVAL;
       }
       this.follow(240, GROUND - this.camera.width * this.viewRatio * .48, dt);
       return;
@@ -324,7 +325,7 @@ export class SantaGame {
       }
       this.elfLevel = 0;
       this.elfHasSpoken = false;
-      this.elfAt = this.clock + 10;
+      this.elfAt = this.clock + ELF_INTERVAL;
       this.elfSpeakingUntil = 0;
       this.launch();
       this.voices.impact?.();
