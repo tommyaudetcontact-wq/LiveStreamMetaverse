@@ -125,13 +125,18 @@ export class SantaVoices {
 }
 
 function loadState(storage) {
-  const empty = { settingsVersion: 2, goal: 2000, total: 0, hits: 0, wins: 0, queue: [], seen: [], current: null };
+  const empty = { settingsVersion: 2, goal: 2000, total: 0, hits: 0, wins: 0, queue: [], seen: [], current: null,
+    cooldownSeconds: { hit: 30, bin: 120 }, cooldown: null };
   try {
     const saved = JSON.parse(storage?.getItem(STORAGE) || 'null');
     if (!saved || !Number.isSafeInteger(saved.total) || saved.total < 0 ||
         !Number.isSafeInteger(saved.hits) || saved.hits < 0) return empty;
     return { ...empty, ...saved,
       settingsVersion: 2,
+      cooldownSeconds: Object.fromEntries(Object.entries(empty.cooldownSeconds).map(([kind, fallback]) =>
+        [kind, Number.isFinite(saved.cooldownSeconds?.[kind]) ? clamp(saved.cooldownSeconds[kind], 0, 3600) : fallback])),
+      cooldown: ['hit', 'bin'].includes(saved.cooldown?.kind) && Number.isFinite(saved.cooldown?.elapsed)
+        ? { kind: saved.cooldown.kind, elapsed: clamp(saved.cooldown.elapsed, 0, 3600) } : null,
       goal: saved.settingsVersion !== 2 && saved.goal === 3000 ? 2000 : clamp(Math.round(Number(saved.goal) || 2000), 1, 100000000),
       queue: (saved.queue || []).filter(validGift),
       seen: (saved.seen || []).filter(id => typeof id === 'string'),
@@ -194,6 +199,17 @@ export class SantaGame {
   get anger() { return clamp(this.state.total / this.state.goal, 0, 1); }
   get current() { return this.state.current; }
   get pending() { return this.state.queue.length; }
+  get cooldownRemaining() {
+    const cooldown = this.state.cooldown;
+    return cooldown ? Math.max(0, this.state.cooldownSeconds[cooldown.kind] - cooldown.elapsed) : 0;
+  }
+
+  setCooldownSeconds(kind, seconds) {
+    if (!['hit', 'bin'].includes(kind) || !Number.isFinite(seconds) || seconds < 0 || seconds > 3600) return false;
+    this.state.cooldownSeconds[kind] = seconds;
+    this.persist();
+    return true;
+  }
 
   add(entry) {
     if (!validGift(entry)) return false;
@@ -241,6 +257,7 @@ export class SantaGame {
     this.state.total = this.state.hits = this.state.wins = 0;
     if (this.current && !this.current.charged) this.state.queue.unshift(this.current.entry);
     this.state.current = null;
+    this.state.cooldown = null;
     this.elfLevel = 0;
     this.elfHasSpoken = false;
     this.elfAt = this.clock + ELF_INTERVAL;
@@ -273,11 +290,15 @@ export class SantaGame {
   step(dt = STEP / 1000) {
     if (!this.active || this.paused) return;
     this.clock += dt;
+    if (this.state.cooldown) {
+      this.state.cooldown.elapsed += dt;
+      if (this.cooldownRemaining <= .000001) this.state.cooldown = null;
+    }
     const flying = this.current?.phase === 'flight' || this.current?.phase === 'result';
     const desiredWidth = flying ? 1150 : 650;
     this.camera.width += (desiredWidth - this.camera.width) * (1 - Math.exp(-dt * 3));
     const { Body, Engine } = this.M;
-    if (!this.current && this.state.queue.length) {
+    if (!this.current && !this.state.cooldown && this.state.queue.length) {
       const entry = this.state.queue.shift();
       this.state.current = { entry, charged: false, phase: 'ready', time: 0,
         voiceDuration: 0,
@@ -330,6 +351,7 @@ export class SantaGame {
       this.elfAt = this.clock + ELF_INTERVAL;
       this.elfSpeakingUntil = 0;
       this.launch();
+      this.state.cooldown = { kind: 'hit', elapsed: 0 };
       this.voices.impact?.();
       this.persist();
     }
@@ -376,7 +398,10 @@ export class SantaGame {
         current.phase = 'result';
         current.time = 0;
         current.inBin = inBin;
-        if (inBin) this.state.wins++;
+        if (inBin) {
+          this.state.wins++;
+          this.state.cooldown = { kind: 'bin', elapsed: 0 };
+        }
         this.message = inBin ? 'Direct à la poubelle ! Merci ' + current.entry.name + ' !' :
           Math.round(current.distance || 0) + ' m · Merci ' + current.entry.name + ' !';
         this.persist();

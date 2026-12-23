@@ -1,5 +1,5 @@
 import { createClay } from './assets/clay.js?v=9';
-import { SantaGame, SantaVoices, drawSantaGame } from './assets/santa-game.mjs?v=8';
+import { SantaGame, SantaVoices, drawSantaGame } from './assets/santa-game.mjs?v=9';
 const previewMode=typeof location!=='undefined'&&new URLSearchParams(location.search).has('preview');
 const $=id=>document.getElementById(id), canvas=$('game'),ctx=canvas.getContext('2d'),video=$('video');
 const {Engine,Bodies,Body,Composite,Events}=Matter;
@@ -793,6 +793,11 @@ $('mode').addEventListener('change',()=>{
  document.querySelector('.mouse').textContent='Lance le test rapide pour essayer les deux phases avec de faux dons.';
 });
 
+function santaCountdown() {
+ const seconds=Math.ceil(santa.cooldownRemaining);
+ return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+}
+
 function drawSantaPortrait(now) {
  ctx.clearRect(0,0,W,H);
  drawChristmas(now,false,true);
@@ -812,14 +817,16 @@ function drawSantaPortrait(now) {
  if(!top.length){ctx.fillStyle='#fff4d9';ctx.font='16px system-ui';ctx.fillText('Les premiers dons',40,302);ctx.fillText('ouvrent le classement.',40,326);}
  top.forEach((row,i)=>{ctx.fillStyle=['#ffe3a1','#e5f3e8','#f5bd95'][i];ctx.font='bold 17px system-ui';ctx.fillText((i+1)+'. '+row.name,40,294+i*39,257);ctx.font='13px system-ui';ctx.fillStyle='#d2eee1';ctx.fillText(row.value+' points de dons',40,310+i*39,257);});
  ctx.fillStyle='#fff4d9';ctx.beginPath();ctx.roundRect(26,436,286,114,13);ctx.fill();
- ctx.fillStyle='#a32540';ctx.font='bold 18px system-ui';ctx.fillText(santa.current?'Merci '+santa.current.entry.name:'Prêt pour le prochain don',40,466,256);
+ ctx.fillStyle='#a32540';ctx.font='bold 18px system-ui';ctx.fillText(santa.current?'Merci '+santa.current.entry.name:santa.cooldownRemaining>0?'Prochain lancer · '+santaCountdown():'Prêt pour le prochain don',40,466,256);
  ctx.fillStyle='#214f43';ctx.font='16px system-ui';ctx.fillText(santa.pending+' don(s) en file',40,496,256);ctx.fillText(santa.state.wins+' lutin(s) à la poubelle',40,522,256);
  drawSantaGame(ctx,santa,{x:24,y:574,width:492,height:320},santaBackground);
  ctx.strokeStyle='#153f3b';ctx.lineWidth=3;ctx.strokeRect(24,574,492,320);
  ctx.fillStyle='#16483f';ctx.fillRect(24,909,492,30);ctx.textAlign='center';ctx.fillStyle='#fff3cf';ctx.font='bold 14px system-ui';ctx.fillText(santa.message,270,930,470);
  drawCameraEditor();
  const phase=santa.current?.phase||'idle';
- const status=(santa.paused?'En pause · ':'')+santa.pending+' en file · '+santa.state.hits+' coups · '+santa.state.wins+' poubelles · '+phase;
+ const cooldown=santa.cooldownRemaining>0?'Pause '+(santa.state.cooldown.kind==='bin'?'poubelle':'après le coup')+' · '+santaCountdown()+' avant le prochain lancer':'Prêt pour le prochain lancer.';
+ if($('santaCooldownStatus').textContent!==cooldown)$('santaCooldownStatus').textContent=cooldown;
+ const status=(santa.paused?'En pause · ':'')+santa.pending+' en file · '+santa.state.hits+' coups · '+santa.state.wins+' poubelles · '+phase+(santa.cooldownRemaining>0?' · pause '+santaCountdown():'');
  if($('santaStatus').textContent!==status)$('santaStatus').textContent=status;
  if($('santaAudioStatus').textContent!==santaVoices.status)$('santaAudioStatus').textContent=santaVoices.status;
 }
@@ -845,6 +852,12 @@ function simulateSanta(cents) {
 
 $('santaGoal').value=(santa.state.goal/100).toFixed(2);
 $('santaGoal').onchange=()=>{if(!santa.setGoal(Math.round(Number($('santaGoal').value)*100)))$('santaGoal').value=(santa.state.goal/100).toFixed(2);};
+for(const [id,kind] of [['santaHitDelay','hit'],['santaBinDelay','bin']]){
+ const input=$(id);
+ input.value=santa.state.cooldownSeconds[kind];
+ input.oninput=()=>{if(input.value!=='')santa.setCooldownSeconds(kind,Number(input.value));};
+ input.onchange=()=>{if(input.value===''||!santa.setCooldownSeconds(kind,Number(input.value)))input.value=santa.state.cooldownSeconds[kind];};
+}
 $('santaAudio').onclick=unlockSantaVoices;
 $('santaSound').onchange=syncSantaSound;
 $('santaVolume').oninput=syncSantaSound;
